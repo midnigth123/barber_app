@@ -176,3 +176,345 @@ DEBUG - 2026-11-14 12:54:43 --> Session: Class initialized using 'CodeIgniter\Se
 DEBUG - 2026-11-14 20:12:23 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
 DEBUG - 2026-11-14 20:12:29 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
 DEBUG - 2026-11-14 20:12:30 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:41:46 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:41:48 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:41:52 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:41:55 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:26 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:27 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:33 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:40 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:40 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:42 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:43 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:42:58 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:43:39 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:43:44 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:43:44 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:43:44 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:43:49 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:43:55 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 22:44:03 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 23:03:01 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 23:03:47 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-11-14 23:05:45 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', 'C:\\xampp\\htdocs...', 210)
+#1 C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#15 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:240
+Stack trace:
+#0 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-11-14 23:05:45 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: No such host is known. 
+[Method: GET, Route: admin/services]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\barber_app\\public\\index.php')
+ERROR - 2026-11-14 23:06:59 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', 'C:\\xampp\\htdocs...', 210)
+#1 C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#15 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:240
+Stack trace:
+#0 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-11-14 23:06:59 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: No such host is known. 
+[Method: GET, Route: admin/services]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\barber_app\\public\\index.php')
+ERROR - 2026-11-14 23:09:01 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', 'C:\\xampp\\htdocs...', 210)
+#1 C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#15 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:210
+Stack trace:
+#0 C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#14 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: No such host is known.  in C:\xampp\htdocs\barber_app\system\Database\MySQLi\Connection.php:240
+Stack trace:
+#0 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\xampp\htdocs\barber_app\system\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\xampp\htdocs\barber_app\system\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 C:\xampp\htdocs\barber_app\system\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\xampp\htdocs\barber_app\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\xampp\htdocs\barber_app\app\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 C:\xampp\htdocs\barber_app\system\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\xampp\htdocs\barber_app\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 C:\xampp\htdocs\barber_app\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\xampp\htdocs\barber_app\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 C:\xampp\htdocs\barber_app\system\rewrite.php(44): require_once('C:\\xampp\\htdocs...')
+#13 {main}
+CRITICAL - 2026-11-14 23:09:01 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: No such host is known. 
+[Method: GET, Route: admin/services]
+in SYSTEMPATH\Database\BaseConnection.php on line 600.
+ 1 SYSTEMPATH\Database\BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH\Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\Admin\Master\ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH\CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH\CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+12 SYSTEMPATH\rewrite.php(44): require_once('C:\\xampp\\htdocs\\barber_app\\public\\index.php')
+DEBUG - 2026-11-14 23:09:56 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 23:11:16 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 23:12:55 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-11-14 23:12:58 --> Table 'db_barber.services' doesn't exist
+in SYSTEMPATH/Database/MySQLi/Connection.php on line 316.
+ 1 SYSTEMPATH/Database/MySQLi/Connection.php(316): mysqli->query('SELECT *
+FROM `services`', 0)
+ 2 SYSTEMPATH/Database/BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT *
+FROM `services`')
+ 3 SYSTEMPATH/Database/BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT *
+FROM `services`')
+ 4 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 5 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 7 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 8 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 9 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+10 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-14 23:12:58 --> CodeIgniter\Database\Exceptions\DatabaseException: Table 'db_barber.services' doesn't exist
+[Method: GET, Route: admin/services]
+in SYSTEMPATH/Database/BaseConnection.php on line 883.
+ 1 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 2 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 4 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 5 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 6 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 7 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-14 23:12:58 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Table 'db_barber.services' doesn't exist
+in SYSTEMPATH/Database/MySQLi/Connection.php on line 330.
+ 1 SYSTEMPATH/Database/BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT *
+FROM `services`')
+ 2 SYSTEMPATH/Database/BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT *
+FROM `services`')
+ 3 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 4 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 6 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 7 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 8 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 9 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+10 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+11 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+12 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-14 23:12:58 --> [Caused by] mysqli_sql_exception: Table 'db_barber.services' doesn't exist
+in SYSTEMPATH/Database/MySQLi/Connection.php on line 316.
+ 1 SYSTEMPATH/Database/MySQLi/Connection.php(316): mysqli->query('SELECT *
+FROM `services`', 0)
+ 2 SYSTEMPATH/Database/BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT *
+FROM `services`')
+ 3 SYSTEMPATH/Database/BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT *
+FROM `services`')
+ 4 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 5 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 7 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 8 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 9 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+10 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+11 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+12 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+13 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+DEBUG - 2026-11-14 23:13:53 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 23:22:15 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-14 23:22:24 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-11-14 23:54:15 --> Error connecting to the database: mysqli_sql_exception: Access denied for user 'barber_user'@'172.20.0.4' (using password: YES) in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 /var/www/html/system/Database/BaseConnection.php(1732): CodeIgniter\Database\BaseConnection->query('SHOW TABLES FRO...')
+#4 /var/www/html/system/Database/BaseConnection.php(1752): CodeIgniter\Database\BaseConnection->listTables()
+#5 /var/www/html/system/Database/MigrationRunner.php(831): CodeIgniter\Database\BaseConnection->tableExists('migrations')
+#6 /var/www/html/system/Database/MigrationRunner.php(173): CodeIgniter\Database\MigrationRunner->ensureTable()
+#7 /var/www/html/system/Commands/Database/Migrate.php(89): CodeIgniter\Database\MigrationRunner->latest(NULL)
+#8 /var/www/html/system/CLI/SignalTrait.php(243): CodeIgniter\Commands\Database\Migrate::{closure:CodeIgniter\Commands\Database\Migrate::run():88}()
+#9 /var/www/html/system/Commands/Database/Migrate.php(88): CodeIgniter\Commands\Database\Migrate->withSignalsBlocked(Object(Closure))
+#10 /var/www/html/system/CLI/Commands.php(72): CodeIgniter\Commands\Database\Migrate->run(Array)
+#11 /var/www/html/system/CLI/Console.php(45): CodeIgniter\CLI\Commands->run('migrate', Array)
+#12 /var/www/html/system/Boot.php(444): CodeIgniter\CLI\Console->run()
+#13 /var/www/html/system/Boot.php(166): CodeIgniter\Boot::runCommand(Object(CodeIgniter\CLI\Console))
+#14 /var/www/html/spark(87): CodeIgniter\Boot::bootSpark(Object(Config\Paths))
+#15 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: Access denied for user '****'@'172.20.0.4' (using password: YES) in /var/www/html/system/Database/MySQLi/Connection.php:240
+Stack trace:
+#0 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 /var/www/html/system/Database/BaseConnection.php(1732): CodeIgniter\Database\BaseConnection->query('SHOW TABLES FRO...')
+#3 /var/www/html/system/Database/BaseConnection.php(1752): CodeIgniter\Database\BaseConnection->listTables()
+#4 /var/www/html/system/Database/MigrationRunner.php(831): CodeIgniter\Database\BaseConnection->tableExists('migrations')
+#5 /var/www/html/system/Database/MigrationRunner.php(173): CodeIgniter\Database\MigrationRunner->ensureTable()
+#6 /var/www/html/system/Commands/Database/Migrate.php(89): CodeIgniter\Database\MigrationRunner->latest(NULL)
+#7 /var/www/html/system/CLI/SignalTrait.php(243): CodeIgniter\Commands\Database\Migrate::{closure:CodeIgniter\Commands\Database\Migrate::run():88}()
+#8 /var/www/html/system/Commands/Database/Migrate.php(88): CodeIgniter\Commands\Database\Migrate->withSignalsBlocked(Object(Closure))
+#9 /var/www/html/system/CLI/Commands.php(72): CodeIgniter\Commands\Database\Migrate->run(Array)
+#10 /var/www/html/system/CLI/Console.php(45): CodeIgniter\CLI\Commands->run('migrate', Array)
+#11 /var/www/html/system/Boot.php(444): CodeIgniter\CLI\Console->run()
+#12 /var/www/html/system/Boot.php(166): CodeIgniter\Boot::runCommand(Object(CodeIgniter\CLI\Console))
+#13 /var/www/html/spark(87): CodeIgniter\Boot::bootSpark(Object(Config\Paths))
+#14 {main}

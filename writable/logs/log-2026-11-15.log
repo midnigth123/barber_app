@@ -1,0 +1,483 @@
+DEBUG - 2026-11-15 00:06:40 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:00 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:02 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:03 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:07 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:10 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:14 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:17 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:31 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:33 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:40 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:47 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:48 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:51 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:54 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:07:59 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:08:08 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:08:12 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:08:17 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:08:22 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:09:29 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:09:31 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-11-15 00:09:34 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', '/var/www/html/s...', 210)
+#1 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname in /var/www/html/system/Database/MySQLi/Connection.php:240
+Stack trace:
+#0 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 {main}
+CRITICAL - 2026-11-15 00:09:34 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname
+[Method: GET, Route: admin/services]
+in SYSTEMPATH/Database/BaseConnection.php on line 600.
+ 1 SYSTEMPATH/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+DEBUG - 2026-11-15 00:09:35 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-11-15 00:09:36 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: Name or service not known in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', '/var/www/html/s...', 210)
+#1 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: Name or service not known in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: Name or service not known in /var/www/html/system/Database/MySQLi/Connection.php:240
+Stack trace:
+#0 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 {main}
+CRITICAL - 2026-11-15 00:09:36 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: Name or service not known
+[Method: GET, Route: admin/services]
+in SYSTEMPATH/Database/BaseConnection.php on line 600.
+ 1 SYSTEMPATH/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+ERROR - 2026-11-15 00:09:40 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: Name or service not known in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', '/var/www/html/s...', 210)
+#1 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: Name or service not known in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: Name or service not known in /var/www/html/system/Database/MySQLi/Connection.php:240
+Stack trace:
+#0 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 {main}
+CRITICAL - 2026-11-15 00:09:40 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: Name or service not known
+[Method: GET, Route: admin/services]
+in SYSTEMPATH/Database/BaseConnection.php on line 600.
+ 1 SYSTEMPATH/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+ERROR - 2026-11-15 00:10:42 --> Error connecting to the database: ErrorException: mysqli::real_connect(): php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 [internal function]: CodeIgniter\Debug\Exceptions->errorHandler(2, 'mysqli::real_co...', '/var/www/html/s...', 210)
+#1 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#2 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#3 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#4 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#5 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#6 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#7 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#8 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#9 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#10 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#11 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#12 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#13 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#14 {main}
+
+Next mysqli_sql_exception: php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname in /var/www/html/system/Database/MySQLi/Connection.php:210
+Stack trace:
+#0 /var/www/html/system/Database/MySQLi/Connection.php(210): mysqli->real_connect('db', 'barber_user', Object(SensitiveParameterValue), 'db_barber', 3306, '', 0)
+#1 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#3 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#5 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#7 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#8 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#9 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname in /var/www/html/system/Database/MySQLi/Connection.php:240
+Stack trace:
+#0 /var/www/html/system/Database/BaseConnection.php(549): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 /var/www/html/system/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+#2 /var/www/html/system/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 /var/www/html/system/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+#4 /var/www/html/system/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 /var/www/html/app/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+#6 /var/www/html/system/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+#7 /var/www/html/system/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+#8 /var/www/html/system/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 /var/www/html/system/Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 /var/www/html/system/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 /var/www/html/public/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 {main}
+CRITICAL - 2026-11-15 00:10:42 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: php_network_getaddresses: getaddrinfo for db failed: No address associated with hostname
+[Method: GET, Route: admin/services]
+in SYSTEMPATH/Database/BaseConnection.php on line 600.
+ 1 SYSTEMPATH/Database/BaseConnection.php(815): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `services`', [], false)
+ 3 SYSTEMPATH/Model.php(256): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH/BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH/Controllers/Admin/Master/ServiceController.php(17): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Master\ServiceController->index()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Master\ServiceController))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+DEBUG - 2026-11-15 00:12:08 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:12:13 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:22:00 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:24:17 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:26:24 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:28:10 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+CRITICAL - 2026-11-15 00:29:35 --> CodeIgniter\View\Exceptions\ViewException: Invalid file: "admin/reports/balance_sheet.php"
+[Method: GET, Route: admin/reports/balance-sheet]
+in SYSTEMPATH/Exceptions/FrameworkException.php on line 39.
+ 1 SYSTEMPATH/View/View.php(226): CodeIgniter\Exceptions\FrameworkException::forInvalidFile('admin/reports/balance_sheet.php')
+ 2 SYSTEMPATH/Common.php(1268): CodeIgniter\View\View->render('admin/reports/balance_sheet', [], true)
+ 3 APPPATH/Controllers/Admin/Reports/FinanceReport.php(45): view('admin/reports/balance_sheet', [...])
+ 4 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\FinanceReport->balanceSheet()
+ 5 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\FinanceReport))
+ 6 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 7 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 8 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+ 9 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:30:11 --> ErrorException: Undefined variable $start_date
+[Method: GET, Route: admin/reports/balance-sheet]
+in APPPATH/Views/admin/reports/finance_report.php on line 13.
+ 1 APPPATH/Views/admin/reports/finance_report.php(13): CodeIgniter\Debug\Exceptions->errorHandler(2, 'Undefined variable $start_date', '/var/www/html/app/Views/admin/reports/finance_report.php', 13)
+ 2 SYSTEMPATH/View/View.php(238): include('/var/www/html/app/Views/admin/reports/finance_report.php')
+ 3 SYSTEMPATH/View/View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 4 SYSTEMPATH/Common.php(1268): CodeIgniter\View\View->render('admin/reports/finance_report', [], true)
+ 5 APPPATH/Controllers/Admin/Reports/FinanceReport.php(45): view('admin/reports/finance_report', [...])
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\FinanceReport->balanceSheet()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\FinanceReport))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:31:53 --> ErrorException: Undefined variable $start_date
+[Method: GET, Route: admin/reports/balance-sheet]
+in APPPATH/Views/admin/reports/finance_report.php on line 13.
+ 1 APPPATH/Views/admin/reports/finance_report.php(13): CodeIgniter\Debug\Exceptions->errorHandler(2, 'Undefined variable $start_date', '/var/www/html/app/Views/admin/reports/finance_report.php', 13)
+ 2 SYSTEMPATH/View/View.php(238): include('/var/www/html/app/Views/admin/reports/finance_report.php')
+ 3 SYSTEMPATH/View/View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 4 SYSTEMPATH/Common.php(1268): CodeIgniter\View\View->render('admin/reports/finance_report', [], true)
+ 5 APPPATH/Controllers/Admin/Reports/FinanceReport.php(44): view('admin/reports/finance_report', [...])
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\FinanceReport->balanceSheet()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\FinanceReport))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:35:12 --> ErrorException: Undefined variable $start_date
+[Method: GET, Route: admin/reports/balance-sheet]
+in APPPATH/Views/admin/reports/finance_report.php on line 13.
+ 1 APPPATH/Views/admin/reports/finance_report.php(13): CodeIgniter\Debug\Exceptions->errorHandler(2, 'Undefined variable $start_date', '/var/www/html/app/Views/admin/reports/finance_report.php', 13)
+ 2 SYSTEMPATH/View/View.php(238): include('/var/www/html/app/Views/admin/reports/finance_report.php')
+ 3 SYSTEMPATH/View/View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 4 SYSTEMPATH/Common.php(1268): CodeIgniter\View\View->render('admin/reports/finance_report', [], true)
+ 5 APPPATH/Controllers/Admin/Reports/FinanceReport.php(44): view('admin/reports/finance_report', [...])
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\FinanceReport->balanceSheet()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\FinanceReport))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:35:23 --> ErrorException: Undefined variable $total_revenue
+[Method: GET, Route: admin/reports/balance-sheet]
+in APPPATH/Views/admin/reports/finance_report.php on line 35.
+ 1 APPPATH/Views/admin/reports/finance_report.php(35): CodeIgniter\Debug\Exceptions->errorHandler(2, 'Undefined variable $total_revenue', '/var/www/html/app/Views/admin/reports/finance_report.php', 35)
+ 2 SYSTEMPATH/View/View.php(238): include('/var/www/html/app/Views/admin/reports/finance_report.php')
+ 3 SYSTEMPATH/View/View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 4 SYSTEMPATH/Common.php(1268): CodeIgniter\View\View->render('admin/reports/finance_report', [], true)
+ 5 APPPATH/Controllers/Admin/Reports/FinanceReport.php(44): view('admin/reports/finance_report', [...])
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\FinanceReport->balanceSheet()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\FinanceReport))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:37:05 --> ErrorException: Undefined variable $total_revenue
+[Method: GET, Route: admin/reports/balance-sheet]
+in APPPATH/Views/admin/reports/finance_report.php on line 35.
+ 1 APPPATH/Views/admin/reports/finance_report.php(35): CodeIgniter\Debug\Exceptions->errorHandler(2, 'Undefined variable $total_revenue', '/var/www/html/app/Views/admin/reports/finance_report.php', 35)
+ 2 SYSTEMPATH/View/View.php(238): include('/var/www/html/app/Views/admin/reports/finance_report.php')
+ 3 SYSTEMPATH/View/View.php(241): CodeIgniter\View\View->{closure:CodeIgniter\View\View::render():235}()
+ 4 SYSTEMPATH/Common.php(1268): CodeIgniter\View\View->render('admin/reports/finance_report', [], true)
+ 5 APPPATH/Controllers/Admin/Reports/FinanceReport.php(44): view('admin/reports/finance_report', [...])
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\FinanceReport->balanceSheet()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\FinanceReport))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+DEBUG - 2026-11-15 00:37:08 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+ERROR - 2026-11-15 00:37:13 --> Incorrect DATETIME value: ' 00:00:00'
+in SYSTEMPATH/Database/MySQLi/Connection.php on line 316.
+ 1 SYSTEMPATH/Database/MySQLi/Connection.php(316): mysqli->query('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC', 0)
+ 2 SYSTEMPATH/Database/BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC')
+ 3 SYSTEMPATH/Database/BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC')
+ 4 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `transactions`
+WHERE `created_at` >= :created_at:
+AND `created_at` <= :created_at.1:
+ORDER BY `created_at` DESC', [...], false)
+ 5 APPPATH/Controllers/Admin/Reports/ProfitLoss.php(32): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\ProfitLoss->index()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\ProfitLoss))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:37:13 --> CodeIgniter\Database\Exceptions\DatabaseException: Incorrect DATETIME value: ' 00:00:00'
+[Method: GET, Route: admin/reports/profit-loss]
+in SYSTEMPATH/Database/BaseConnection.php on line 883.
+ 1 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `transactions`
+WHERE `created_at` >= :created_at:
+AND `created_at` <= :created_at.1:
+ORDER BY `created_at` DESC', [...], false)
+ 2 APPPATH/Controllers/Admin/Reports/ProfitLoss.php(32): CodeIgniter\Database\BaseBuilder->get()
+ 3 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\ProfitLoss->index()
+ 4 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\ProfitLoss))
+ 5 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 6 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 7 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+ 8 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:37:13 --> [Caused by] CodeIgniter\Database\Exceptions\DatabaseException: Incorrect DATETIME value: ' 00:00:00'
+in SYSTEMPATH/Database/MySQLi/Connection.php on line 330.
+ 1 SYSTEMPATH/Database/BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC')
+ 2 SYSTEMPATH/Database/BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC')
+ 3 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `transactions`
+WHERE `created_at` >= :created_at:
+AND `created_at` <= :created_at.1:
+ORDER BY `created_at` DESC', [...], false)
+ 4 APPPATH/Controllers/Admin/Reports/ProfitLoss.php(32): CodeIgniter\Database\BaseBuilder->get()
+ 5 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\ProfitLoss->index()
+ 6 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\ProfitLoss))
+ 7 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 8 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+ 9 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+10 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+CRITICAL - 2026-11-15 00:37:13 --> [Caused by] mysqli_sql_exception: Incorrect DATETIME value: ' 00:00:00'
+in SYSTEMPATH/Database/MySQLi/Connection.php on line 316.
+ 1 SYSTEMPATH/Database/MySQLi/Connection.php(316): mysqli->query('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC', 0)
+ 2 SYSTEMPATH/Database/BaseConnection.php(928): CodeIgniter\Database\MySQLi\Connection->execute('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC')
+ 3 SYSTEMPATH/Database/BaseConnection.php(845): CodeIgniter\Database\BaseConnection->simpleQuery('SELECT *
+FROM `transactions`
+WHERE `created_at` >= \' 00:00:00\'
+AND `created_at` <= \' 23:59:59\'
+ORDER BY `created_at` DESC')
+ 4 SYSTEMPATH/Database/BaseBuilder.php(1660): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `transactions`
+WHERE `created_at` >= :created_at:
+AND `created_at` <= :created_at.1:
+ORDER BY `created_at` DESC', [...], false)
+ 5 APPPATH/Controllers/Admin/Reports/ProfitLoss.php(32): CodeIgniter\Database\BaseBuilder->get()
+ 6 SYSTEMPATH/CodeIgniter.php(972): App\Controllers\Admin\Reports\ProfitLoss->index()
+ 7 SYSTEMPATH/CodeIgniter.php(518): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Admin\Reports\ProfitLoss))
+ 8 SYSTEMPATH/CodeIgniter.php(361): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH/Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH/Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH/index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+DEBUG - 2026-11-15 00:37:35 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:39:21 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:40:07 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:42:03 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:43:45 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:45:09 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:45:33 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:45:53 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:51:06 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.
+DEBUG - 2026-11-15 00:53:26 --> Session: Class initialized using 'CodeIgniter\Session\Handlers\FileHandler' driver.

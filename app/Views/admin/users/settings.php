@@ -4,31 +4,27 @@
 <div class="container-fluid px-4 w-100">
     <h1 class="mt-4"><?= esc($title); ?></h1>
 
-    <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a href="<?= base_url('admin/dashboard') ?>">Dashboard</a></li>
-        <li class="breadcrumb-item active">Pengaturan Toko & Struk</li>
-    </ol>
 
     <!-- Notifikasi Flashdata dengan Auto-Close 4 Detik -->
     <?php if (session()->getFlashdata('success')): ?>
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert" id="notificationAlert">
-        <i class="bi bi-check-circle-fill me-2"></i><?= session()->getFlashdata('success'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert" id="notificationAlert">
+            <i class="bi bi-check-circle-fill me-2"></i><?= session()->getFlashdata('success'); ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
 
-    <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        setTimeout(function() {
-            let alertElement = document.getElementById('notificationAlert');
-            if (alertElement) {
-                // Menggunakan fungsi bawaan Bootstrap Alert untuk menutup secara smooth
-                let alert = bootstrap.Alert.getInstance(alertElement) || new bootstrap.Alert(
-                    alertElement);
-                alert.close();
-            }
-        }, 4000); // Waktu 4000 milidetik = 4 detik
-    });
-    </script>
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                setTimeout(function() {
+                    let alertElement = document.getElementById('notificationAlert');
+                    if (alertElement) {
+                        // Menggunakan fungsi bawaan Bootstrap Alert untuk menutup secara smooth
+                        let alert = bootstrap.Alert.getInstance(alertElement) || new bootstrap.Alert(
+                            alertElement);
+                        alert.close();
+                    }
+                }, 4000); // Waktu 4000 milidetik = 4 detik
+            });
+        </script>
     <?php endif; ?>
 
     <div class="card mb-4 border-0 shadow-sm w-100">
@@ -88,10 +84,10 @@
                 <div class="mb-4">
                     <label class="form-label fw-bold">Logo Struk / Toko</label>
                     <?php if (!empty($setting['logo'])): ?>
-                    <div class="mb-2">
-                        <img src="<?= base_url('uploads/logo/' . $setting['logo']) ?>" alt="Logo Toko"
-                            class="img-thumbnail" style="max-height: 80px;">
-                    </div>
+                        <div class="mb-2">
+                            <img src="<?= base_url('uploads/logo/' . $setting['logo']) ?>" alt="Logo Toko"
+                                class="img-thumbnail" style="max-height: 80px;">
+                        </div>
                     <?php endif; ?>
                     <input type="file" name="logo" class="form-control" accept="image/*">
                     <small class="text-muted">Format yang diizinkan: JPG, JPEG, PNG. Kosongkan jika tidak ingin

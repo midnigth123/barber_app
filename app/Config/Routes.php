@@ -77,11 +77,13 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], function ($rou
     $routes->get('reports/transaction-detail/(:num)', 'Transaksi\ReportController::getDetail/$1');
     $routes->post('reports/cancel-transaction/(:num)', 'Transaksi\ReportController::cancel/$1');
 
-    // Report Waste , Pengeluaran, Stock Opname, Laba rugi
+    // Report Waste , Pengeluaran, Stock Opname, Laba rugi, Finance
     $routes->get('reports/waste', 'Reports\Waste::index');
     $routes->get('reports/expenses', 'Reports\Expenses::index');
     $routes->get('reports/stock-opname', 'Reports\StockOpname::index');
+
     $routes->get('reports/profit-loss', 'Reports\ProfitLoss::index');
+    $routes->get('reports/balance-sheet', 'Reports\BalanceSheet::index');
 
     // Manajemen Pengguna & Logs
     $routes->get('users', 'User\UserController::index');

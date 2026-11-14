@@ -16,238 +16,238 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
 
     <style>
-    :root {
-        --sidebar-width: 260px;
-        --primary-dark: #111111;
-        --accent-gold: #d4af37;
-        --bg-body: #f4f7f6;
-    }
-
-    body {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        background-color: var(--bg-body);
-        overflow-x: hidden;
-    }
-
-    /* Sidebar Styling */
-    .sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: var(--sidebar-width);
-        background: var(--primary-dark);
-        color: #fff;
-        z-index: 1000;
-        display: flex;
-        flex-direction: column;
-        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.05);
-        transition: all 0.3s ease;
-    }
-
-    .sidebar-brand {
-        padding: 25px 20px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .sidebar-brand .logo-icon {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, var(--accent-gold) 0%, #aa771c 100%);
-        color: #111;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px;
-        font-size: 20px;
-        font-weight: bold;
-    }
-
-    .sidebar-menu {
-        padding: 20px 15px 20px 24px;
-        /* <-- Menu digeser sedikit ke kanan */
-        list-style: none;
-        margin: 0;
-        flex-grow: 1;
-        overflow-y: auto;
-    }
-
-    .sidebar-category {
-        font-size: 11px;
-        letter-spacing: 0.8px;
-        font-weight: 700;
-        color: #6c757d;
-        padding: 12px 15px 6px 5px;
-        margin-top: 10px;
-        text-transform: uppercase;
-    }
-
-    .sidebar-menu li {
-        margin-bottom: 8px;
-    }
-
-    .sidebar-menu a {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 15px;
-        color: #a0a0a0;
-        text-decoration: none;
-        border-radius: 10px;
-        font-weight: 500;
-        transition: all 0.2s ease-in-out;
-    }
-
-    .sidebar-menu a:hover,
-    .sidebar-menu a.active {
-        background: rgba(212, 175, 55, 0.12);
-        color: var(--accent-gold);
-    }
-
-    .sidebar-menu a i {
-        font-size: 18px;
-    }
-
-    /* Main Wrapper */
-    .main-wrapper {
-        margin-left: var(--sidebar-width);
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-    }
-
-    /* Navbar Top */
-    .navbar-top {
-        background: #ffffff;
-        height: 70px;
-        padding: 0 30px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-        position: sticky;
-        top: 0;
-        z-index: 9999 !important;
-    }
-
-    .user-avatar {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #111111 0%, #333333 100%);
-        color: var(--accent-gold);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 18px;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    /* Content Area */
-    .content-body {
-        padding: 30px;
-        flex-grow: 1;
-    }
-
-    /* Dropdown Profil di Pojok Kanan Atas */
-    .user-profile-dropdown {
-        position: relative !important;
-    }
-
-    .user-profile-dropdown .dropdown-toggle::after {
-        display: none;
-    }
-
-    .user-profile-dropdown .dropdown-menu {
-        position: absolute !important;
-        right: 0 !important;
-        left: auto !important;
-        top: 5% !important;
-        margin-top: 2px !important;
-        width: 320px !important;
-        padding: 20px !important;
-        border-radius: 12px !important;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
-        border: 1px solid #eaeaea !important;
-        z-index: 2147483647 !important;
-    }
-
-    .user-profile-dropdown .dropdown-menu::before {
-        content: "";
-        position: absolute;
-        top: -6px;
-        right: 28px;
-        width: 12px;
-        height: 12px;
-        background: #ffffff;
-        transform: rotate(45deg);
-        border-top: 1px solid #eaeaea;
-        border-left: 1px solid #eaeaea;
-        z-index: 2147483648 !important;
-    }
-
-    /* Modal Styling */
-    .modal {
-        z-index: 9999999 !important;
-    }
-
-    .modal-backdrop {
-        z-index: 9999980 !important;
-    }
-
-    .modal-dialog-centered {
-        display: flex;
-        align-items: center;
-        min-height: calc(100% - 1rem);
-    }
-
-    @media (min-width: 576px) {
-        .modal-dialog-centered {
-            min-height: calc(100% - 3.5rem);
+        :root {
+            --sidebar-width: 260px;
+            --primary-dark: #111111;
+            --accent-gold: #d4af37;
+            --bg-body: #f4f7f6;
         }
-    }
 
-    /* Responsive */
-    @media (max-width: 768px) {
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-body);
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
         .sidebar {
-            transform: translateX(-100%);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--primary-dark);
+            color: #fff;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
         }
 
+        .sidebar-brand {
+            padding: 25px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-brand .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #aa771c 100%);
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .sidebar-menu {
+            padding: 20px 15px 20px 24px;
+            /* <-- Menu digeser sedikit ke kanan */
+            list-style: none;
+            margin: 0;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-category {
+            font-size: 11px;
+            letter-spacing: 0.8px;
+            font-weight: 700;
+            color: #6c757d;
+            padding: 12px 15px 6px 5px;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 8px;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: #a0a0a0;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: rgba(212, 175, 55, 0.12);
+            color: var(--accent-gold);
+        }
+
+        .sidebar-menu a i {
+            font-size: 18px;
+        }
+
+        /* Main Wrapper */
         .main-wrapper {
-            margin-left: 0;
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
-    }
 
-    /* Transisi Dropdown & Sub-Menu */
-    .menu-toggle .bi-chevron-down {
-        transition: transform 0.3s ease;
-    }
+        /* Navbar Top */
+        .navbar-top {
+            background: #ffffff;
+            height: 70px;
+            padding: 0 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            position: sticky;
+            top: 0;
+            z-index: 9999 !important;
+        }
 
-    .menu-toggle[aria-expanded="true"] .bi-chevron-down {
-        transform: rotate(180deg);
-    }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #111111 0%, #333333 100%);
+            color: var(--accent-gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
 
-    .sidebar-submenu {
-        padding-left: 15px;
-        margin-top: 2px;
-    }
+        /* Content Area */
+        .content-body {
+            padding: 30px;
+            flex-grow: 1;
+        }
 
-    .sidebar-submenu a {
-        padding: 7px 15px 7px 30px !important;
-        font-size: 13px;
-        color: #bbb !important;
-        transition: all 0.2s ease-in-out;
-    }
+        /* Dropdown Profil di Pojok Kanan Atas */
+        .user-profile-dropdown {
+            position: relative !important;
+        }
 
-    .sidebar-submenu a:hover,
-    .sidebar-submenu a.active {
-        color: #ffc107 !important;
-        background-color: rgba(255, 255, 255, 0.05);
-        border-radius: 8px;
-    }
+        .user-profile-dropdown .dropdown-toggle::after {
+            display: none;
+        }
+
+        .user-profile-dropdown .dropdown-menu {
+            position: absolute !important;
+            right: 0 !important;
+            left: auto !important;
+            top: 5% !important;
+            margin-top: 2px !important;
+            width: 320px !important;
+            padding: 20px !important;
+            border-radius: 12px !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+            border: 1px solid #eaeaea !important;
+            z-index: 2147483647 !important;
+        }
+
+        .user-profile-dropdown .dropdown-menu::before {
+            content: "";
+            position: absolute;
+            top: -6px;
+            right: 28px;
+            width: 12px;
+            height: 12px;
+            background: #ffffff;
+            transform: rotate(45deg);
+            border-top: 1px solid #eaeaea;
+            border-left: 1px solid #eaeaea;
+            z-index: 2147483648 !important;
+        }
+
+        /* Modal Styling */
+        .modal {
+            z-index: 9999999 !important;
+        }
+
+        .modal-backdrop {
+            z-index: 9999980 !important;
+        }
+
+        .modal-dialog-centered {
+            display: flex;
+            align-items: center;
+            min-height: calc(100% - 1rem);
+        }
+
+        @media (min-width: 576px) {
+            .modal-dialog-centered {
+                min-height: calc(100% - 3.5rem);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .main-wrapper {
+                margin-left: 0;
+            }
+        }
+
+        /* Transisi Dropdown & Sub-Menu */
+        .menu-toggle .bi-chevron-down {
+            transition: transform 0.3s ease;
+        }
+
+        .menu-toggle[aria-expanded="true"] .bi-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-submenu {
+            padding-left: 15px;
+            margin-top: 2px;
+        }
+
+        .sidebar-submenu a {
+            padding: 7px 15px 7px 30px !important;
+            font-size: 13px;
+            color: #bbb !important;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .sidebar-submenu a:hover,
+        .sidebar-submenu a.active {
+            color: #ffc107 !important;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
     </style>
 </head>
 
@@ -368,9 +368,67 @@
                     </ul>
                 </div>
             </li>
+
+            <!-- MANAJEMEN PEGAWAI -->
+            <div class="sidebar-category">Manajemen Pegawai</div>
+            <li class="nav-item">
+                <!-- Tombol Utama Dropdown Manajemen Pegawai -->
+                <a class="nav-link menu-toggle text-white fw-semibold d-flex align-items-center justify-content-between py-2 px-3 rounded-3 text-decoration-none"
+                    data-bs-toggle="collapse" href="#pegawaiSubMenu" role="button" aria-expanded="false"
+                    aria-controls="pegawaiSubMenu">
+                    <div class="d-flex align-items-center gap-2 text-nowrap">
+                        <i class="bi bi-people text-warning"></i>
+                        <span>Manajemen Pegawai</span>
+                    </div>
+                    <i class="bi bi-chevron-down text-warning small ms-auto"></i>
+                </a>
+
+                <!-- Sub-Menu Vertikal dengan Ikon Masing-Masing -->
+                <div class="collapse sidebar-submenu" id="pegawaiSubMenu">
+                    <ul class="nav flex-column list-unstyled mb-0">
+                        <li>
+                            <a href="<?= base_url('admin/employees') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-person-badge-fill text-warning"></i> Master Pegawai
+                            </a>
+                        </li>
+                        <li>
+                            <a href="<?= base_url('admin/employee/attendance') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-calendar-check-fill text-warning"></i> Absensi Pegawai
+                            </a>
+                        </li>
+                        <li>
+                            <a href="<?= base_url('admin/employee/salary') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-wallet2 text-warning"></i> Gaji Pegawai
+                            </a>
+                        </li>
+                        <li>
+                            <a href="<?= base_url('admin/employee/overtime') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-award-fill text-warning"></i> Lembur & Insentif
+                            </a>
+                        </li>
+                        <li>
+                            <a href="<?= base_url('admin/employee/reports/lateness') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-clock-history text-warning"></i> Laporan Keterlambatan
+                            </a>
+                        </li>
+                        <li>
+                            <a href="<?= base_url('admin/employee/reports/salary') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-file-earmark-text-fill text-warning"></i> Laporan Gaji
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+
+
             <!-- TRANSAKSI & LAPORAN -->
             <div class="sidebar-category">Transaksi & Laporan</div>
-
             <li class="nav-item">
                 <!-- Tombol Utama Dropdown Laporan -->
                 <a class="nav-link menu-toggle text-white fw-semibold d-flex align-items-center justify-content-between py-2 px-3 rounded-3 text-decoration-none"
@@ -414,6 +472,12 @@
                             <a href="<?= base_url('admin/reports/profit-loss') ?>"
                                 class="nav-link d-flex align-items-center gap-2">
                                 <i class="bi bi-graph-up-arrow text-warning"></i> Laba Rugi
+                            </a>
+                        </li>
+                        <li>
+                            <a href="<?= base_url('admin/reports/balance-sheet') ?>"
+                                class="nav-link d-flex align-items-center gap-2">
+                                <i class="bi bi-bank text-warning"></i> Neraca
                             </a>
                         </li>
                     </ul>
@@ -641,38 +705,38 @@
 
     <!-- Script untuk Jam & Tanggal Real-Time -->
     <script>
-    function updateClock() {
-        const now = new Date();
-        const options = {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false
-        };
-        document.getElementById('live-clock').innerText = now.toLocaleDateString('id-ID', options).replace(/\./g, ':');
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
+        function updateClock() {
+            const now = new Date();
+            const options = {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            document.getElementById('live-clock').innerText = now.toLocaleDateString('id-ID', options).replace(/\./g, ':');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
 
-    document.addEventListener("DOMContentLoaded", function() {
-        <?php if (session()->getFlashdata('success_profile')): ?>
-        document.getElementById('successMessage').innerText =
-            "<?= session()->getFlashdata('success_profile') ?>";
-        var successModal = new bootstrap.Modal(document.getElementById('successModal'));
-        successModal.show();
-        <?php endif; ?>
+        document.addEventListener("DOMContentLoaded", function() {
+            <?php if (session()->getFlashdata('success_profile')): ?>
+                document.getElementById('successMessage').innerText =
+                    "<?= session()->getFlashdata('success_profile') ?>";
+                var successModal = new bootstrap.Modal(document.getElementById('successModal'));
+                successModal.show();
+            <?php endif; ?>
 
-        <?php if (session()->getFlashdata('success_password')): ?>
-        document.getElementById('successMessage').innerText =
-            "<?= session()->getFlashdata('success_password') ?>";
-        var successModal = new bootstrap.Modal(document.getElementById('successModal'));
-        successModal.show();
-        <?php endif; ?>
-    });
+            <?php if (session()->getFlashdata('success_password')): ?>
+                document.getElementById('successMessage').innerText =
+                    "<?= session()->getFlashdata('success_password') ?>";
+                var successModal = new bootstrap.Modal(document.getElementById('successModal'));
+                successModal.show();
+            <?php endif; ?>
+        });
     </script>
 </body>
 
