@@ -85,6 +85,25 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], function ($rou
     $routes->get('reports/profit-loss', 'Reports\ProfitLoss::index');
     $routes->get('reports/balance-sheet', 'Reports\BalanceSheet::index');
 
+    //Master Pegawai
+    $routes->get('employees', 'Employee\MasterController::index');
+    $routes->post('employees/store', 'Employee\MasterController::store');
+    $routes->post('employees/update/(:num)', 'Employee\MasterController::update/$1');
+    $routes->get('employees/delete/(:num)', 'Employee\MasterController::delete/$1');
+    
+    // 2. Absensi Pegawai
+    $routes->get('employee/attendance', 'Employee\AttendanceController::index');
+    
+    // 3. Gaji Pegawai
+    $routes->get('employee/salary', 'Employee\SalaryController::index');
+    
+    // 4. Lembur & Insentif
+    $routes->get('employee/overtime', 'Employee\OvertimeController::index');
+    
+    // 5. Laporan Keterlambatan & Gaji Pegawai
+    $routes->get('employee/reports/lateness', 'Employee\ReportController::lateness');
+    $routes->get('employee/reports/salary', 'Employee\ReportController::salaryReport');
+
     // Manajemen Pengguna & Logs
     $routes->get('users', 'User\UserController::index');
     $routes->post('users/store', 'User\UserController::store');
