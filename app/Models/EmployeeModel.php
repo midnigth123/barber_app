@@ -1,11 +1,15 @@
 <?php
+<<<<<<< HEAD
 
+=======
+>>>>>>> 446ab6162070efaa5b945140b50e3d963df513ce
 namespace App\Models;
 
 use CodeIgniter\Model;
 
 class EmployeeModel extends Model
 {
+<<<<<<< HEAD
     protected $table         = 'employees';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
@@ -30,3 +34,18 @@ class EmployeeModel extends Model
         'face_enrolled_at',
     ];
 }
+=======
+    protected $table            = 'employees';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType       = 'array';
+    protected $useSoftDeletes   = false;
+    protected $allowedFields    = ['name', 'phone', 'position', 'status'];
+
+    // Dates
+    protected $useTimestamps = true;
+    protected $dateFormat    = 'datetime';
+    protected $createdField  = 'created_at';
+    protected $updatedField  = 'updated_at';
+}
+>>>>>>> 446ab6162070efaa5b945140b50e3d963df513ce
