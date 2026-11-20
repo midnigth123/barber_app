@@ -6,7 +6,9 @@ use CodeIgniter\Model;
 
 class ServiceModel extends Model
 {
-    protected $table            = 'services';
-    protected $primaryKey       = 'id';
-    protected $allowedFields    = ['service_name', 'price', 'is_active'];
+    protected $table         = 'services';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
+    protected $useTimestamps = true;
+    protected $allowedFields = ['category_id', 'service_name', 'price', 'commission_rate', 'is_active'];
 }

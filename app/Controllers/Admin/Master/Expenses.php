@@ -3,74 +3,134 @@
 namespace App\Controllers\Admin\Master;
 
 use App\Controllers\BaseController;
+use App\Models\ExpenseModel;
 
 class Expenses extends BaseController
 {
-    // Tampilkan Daftar Pengeluaran & Total Pengeluaran
     public function index()
     {
-        $db = \Config\Database::connect();
+        $db        = \Config\Database::connect();
+        $startDate = $this->sanitizeDate($this->request->getGet('start_date'));
+        $endDate   = $this->sanitizeDate($this->request->getGet('end_date'));
 
-        $expenses = $db->table('expenses')
-            ->orderBy('expense_date', 'DESC')
-            ->orderBy('id', 'DESC')
+        $builder = $db->table('expenses e')
+            ->select('e.*, u.name as created_by_name')
+            ->join('users u', 'u.id = e.user_id', 'left');
+
+        if ($startDate) {
+            $builder->where('e.expense_date >=', $startDate);
+        }
+        if ($endDate) {
+            $builder->where('e.expense_date <=', $endDate);
+        }
+
+        $expenses = $builder->orderBy('e.expense_date', 'DESC')
+            ->orderBy('e.id', 'DESC')
             ->get()
             ->getResultArray();
 
-        $totalExpense = $db->table('expenses')->selectSum('amount', 'total')->get()->getRow()->total ?? 0;
+        $totalExpense = 0.0;
+        foreach ($expenses as $row) {
+            $totalExpense += (float) $row['amount'];
+        }
 
-        $data = [
+        return view('admin/products/expenses', [
             'title'        => 'Manajemen Pengeluaran',
             'expenses'     => $expenses,
-            'totalExpense' => $totalExpense
-        ];
-
-        return view('admin/products/expenses', $data);
+            'totalExpense' => $totalExpense,
+            'start_date'   => $startDate,
+            'end_date'     => $endDate,
+        ]);
     }
 
-    // Proses Tambah Pengeluaran Baru
     public function store()
     {
-        $db = \Config\Database::connect();
-
-        $data = [
-            'expense_date' => $this->request->getPost('expense_date'),
-            'title'        => $this->request->getPost('title'),
-            'category'     => $this->request->getPost('category'),
-            'amount'       => str_replace(['.', ','], ['', '.'], $this->request->getPost('amount')),
-            'description'  => $this->request->getPost('description'),
-            'created_at'   => date('Y-m-d H:i:s')
+        $rules = [
+            'expense_date' => 'required|valid_date[Y-m-d]',
+            'title'        => 'required|min_length[2]|max_length[150]',
+            'category'     => 'required|max_length[50]',
+            'amount'       => 'required',
         ];
 
-        $db->table('expenses')->insert($data);
+        if (! $this->validate($rules)) {
+            return redirect()->to('/admin/products/expenses')->withInput()->with('error', implode(' ', $this->validator->getErrors()));
+        }
+
+        $amount = $this->parseAmountInput($this->request->getPost('amount'));
+        if ($amount <= 0) {
+            return redirect()->to('/admin/products/expenses')->withInput()->with('error', 'Nominal pengeluaran harus lebih besar dari 0.');
+        }
+
+        $expenseModel = new ExpenseModel();
+        $title        = trim((string) $this->request->getPost('title'));
+
+        $expenseModel->insert([
+            'user_id'      => session()->get('id'),
+            'expense_date' => (string) $this->request->getPost('expense_date'),
+            'title'        => $title,
+            'category'     => trim((string) $this->request->getPost('category')),
+            'amount'       => $amount,
+            'description'  => trim((string) ($this->request->getPost('description') ?? '')) ?: null,
+        ]);
+
+        $this->recordLog('Menambahkan pengeluaran: ' . $title . ' (Rp ' . number_format($amount, 0, ',', '.') . ')');
 
         return redirect()->to('/admin/products/expenses')->with('success', 'Data pengeluaran berhasil ditambahkan.');
     }
 
-    // Proses Update / Edit Pengeluaran
     public function update($id)
     {
-        $db = \Config\Database::connect();
+        $id           = (int) $id;
+        $expenseModel = new ExpenseModel();
+        $existing     = $expenseModel->find($id);
 
-        $data = [
-            'expense_date' => $this->request->getPost('expense_date'),
-            'title'        => $this->request->getPost('title'),
-            'category'     => $this->request->getPost('category'),
-            'amount'       => str_replace(['.', ','], ['', '.'], $this->request->getPost('amount')),
-            'description'  => $this->request->getPost('description'),
-            'updated_at'   => date('Y-m-d H:i:s')
+        if (! $existing) {
+            return redirect()->to('/admin/products/expenses')->with('error', 'Data pengeluaran tidak ditemukan.');
+        }
+
+        $rules = [
+            'expense_date' => 'required|valid_date[Y-m-d]',
+            'title'        => 'required|min_length[2]|max_length[150]',
+            'category'     => 'required|max_length[50]',
+            'amount'       => 'required',
         ];
 
-        $db->table('expenses')->where('id', $id)->update($data);
+        if (! $this->validate($rules)) {
+            return redirect()->to('/admin/products/expenses')->with('error', implode(' ', $this->validator->getErrors()));
+        }
+
+        $amount = $this->parseAmountInput($this->request->getPost('amount'));
+        if ($amount <= 0) {
+            return redirect()->to('/admin/products/expenses')->with('error', 'Nominal pengeluaran harus lebih besar dari 0.');
+        }
+
+        $title = trim((string) $this->request->getPost('title'));
+
+        $expenseModel->update($id, [
+            'expense_date' => (string) $this->request->getPost('expense_date'),
+            'title'        => $title,
+            'category'     => trim((string) $this->request->getPost('category')),
+            'amount'       => $amount,
+            'description'  => trim((string) ($this->request->getPost('description') ?? '')) ?: null,
+        ]);
+
+        $this->recordLog('Memperbarui pengeluaran: ' . $title . ' (Rp ' . number_format($amount, 0, ',', '.') . ')');
 
         return redirect()->to('/admin/products/expenses')->with('success', 'Data pengeluaran berhasil diperbarui.');
     }
 
-    // Proses Hapus Pengeluaran
     public function delete($id)
     {
-        $db = \Config\Database::connect();
-        $db->table('expenses')->where('id', $id)->delete();
+        $id           = (int) $id;
+        $expenseModel = new ExpenseModel();
+        $existing     = $expenseModel->find($id);
+
+        if (! $existing) {
+            return redirect()->to('/admin/products/expenses')->with('error', 'Data pengeluaran tidak ditemukan.');
+        }
+
+        $expenseModel->delete($id);
+        $this->recordLog('Menghapus pengeluaran: ' . $existing['title'] . ' (Rp ' . number_format((float) $existing['amount'], 0, ',', '.') . ')');
 
         return redirect()->to('/admin/products/expenses')->with('success', 'Data pengeluaran berhasil dihapus.');
     }

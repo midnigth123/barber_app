@@ -1,207 +1,103 @@
 <?= $this->extend('admin/layout/main') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid px-4 w-100">
-    <h1 class="mt-4 d-print-none"><?= esc($title); ?></h1>
-
-    <!-- Breadcrumb disembunyikan saat print -->
-    <ol class="breadcrumb mb-4 d-print-none">
-        <li class="breadcrumb-item"><a href="<?= base_url('admin/dashboard') ?>">Dashboard</a></li>
-        <li class="breadcrumb-item active">Laporan Waste</li>
-    </ol>
-
-    <!-- Form Filter & Tombol Cetak (Hilang saat diprint) -->
-    <div class="card mb-4 d-print-none shadow-sm w-100">
-        <div class="card-body">
-            <form method="get" action="" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label fw-bold">Dari Tanggal</label>
-                    <input type="date" name="start_date" class="form-control" value="<?= esc($start_date ?? '') ?>">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-bold">Sampai Tanggal</label>
-                    <input type="date" name="end_date" class="form-control" value="<?= esc($end_date ?? '') ?>">
-                </div>
-                <div class="col-md-6 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-filter"></i> Filter
-                    </button>
-                    <a href="<?= base_url('admin/reports/waste') ?>" class="btn btn-secondary">
-                        <i class="bi bi-arrow-clockwise"></i> Reset
-                    </a>
-                    <button type="button" onclick="window.print()" class="btn btn-danger ms-auto">
-                        <i class="bi bi-file-pdf"></i> Cetak / PDF
-                    </button>
-                </div>
-            </form>
-        </div>
+<?php
+$shopName  = $setting['shop_name'] ?? 'Barber App';
+$qs        = http_build_query(array_filter(['start_date' => $start_date ?? '', 'end_date' => $end_date ?? '']));
+$totalQty  = 0;
+$totalLoss = 0.0;
+foreach ($wastes as $w) {
+    $totalQty  += (int) $w['qty_waste'];
+    $totalLoss += (float) ($w['estimated_loss'] ?? 0);
+}
+?>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 no-print">
+    <div>
+        <h5 class="fw-bold mb-1">Laporan Produk Rusak / Kedaluwarsa (Waste)</h5>
+        <p class="text-muted small mb-0">Rekap barang rusak/kedaluwarsa lengkap dengan nomor batch dan estimasi nilai kerugian.</p>
     </div>
-
-    <!-- HANYA BAGIAN DI DALAM ID "printArea" INI YANG AKAN MUNCUL SAAT DICETAK -->
-    <div id="printArea">
-        <!-- KOP / HEADER LAPORAN (Hanya muncul saat dicetak) -->
-        <div class="print-header d-none mb-4">
-            <h2 style="margin: 0; font-size: 20px; font-weight: bold; text-transform: uppercase; text-align: center;">
-                Laporan Waste Produk</h2>
-            <p style="margin: 5px 0 0 0; font-size: 13px; text-align: center;">
-                <?php if (!empty($start_date) && !empty($end_date)): ?>
-                Periode: <?= esc($start_date); ?> s/d <?= esc($end_date); ?>
-                <?php else: ?>
-                Periode: Seluruh Waktu
-                <?php endif; ?>
-            </p>
-            <hr style="border: 1.5px solid #000; margin-top: 12px; margin-bottom: 20px;">
-        </div>
-
-        <!-- Tabel Data Waste -->
-        <div class="card mb-4 border-0 shadow-sm w-100">
-            <div class="card-header bg-white d-print-none">
-                <i class="bi bi-trash3 text-warning me-1"></i>
-                Daftar Produk Waste (Rusak / Kadaluarsa)
-            </div>
-            <div class="card-body p-0 p-md-3">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped align-middle w-100">
-                        <thead>
-                            <tr>
-                                <th class="text-center" width="5%">No</th>
-                                <th>Kode Waste</th>
-                                <th>Tanggal</th>
-                                <th>Nama Produk</th> <!-- Diubah dari ID Produk -->
-                                <th class="text-center">Jumlah (Qty)</th>
-                                <th>Alasan</th>
-                                <th>Catatan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!empty($wastes)): ?>
-                            <?php $no = 1; foreach ($wastes as $row): ?>
-                            <tr>
-                                <td class="text-center"><?= $no++; ?></td>
-                                <td><?= esc($row['waste_code'] ?? '-'); ?></td>
-                                <td><?= esc($row['waste_date'] ?? '-'); ?></td>
-                                <td><?= esc($row['product_name'] ?? '-'); ?></td>
-                                <!-- Menggunakan product_name hasil join -->
-                                <td class="text-center"><?= esc($row['qty_waste'] ?? 0); ?></td>
-                                <td><?= esc($row['reason'] ?? '-'); ?></td>
-                                <td><?= esc($row['notes'] ?? '-'); ?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                            <?php else: ?>
-                            <tr>
-                                <td colspan="7" class="text-center text-muted py-4">Tidak ada data laporan waste pada
-                                    rentang tanggal tersebut.</td>
-                            </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- BAGIAN TERTANDA / TANDA TANGAN (Hanya muncul saat dicetak) -->
-                <div class="print-signature d-none mt-5">
-                    <table class="signature-table" style="width: 100%; border: none; margin-top: 40px;">
-                        <tr>
-                            <td style="border: none; width: 65%;"></td>
-                            <td style="border: none; text-align: center; width: 35%;">
-                                <p style="margin-bottom: 5px; font-size: 12px;">Padang, <?= date('d F Y'); ?></p>
-                                <p style="margin-bottom: 65px; font-size: 12px; font-weight: bold;">Mengetahui,<br>Admin
-                                    /
-                                    Owner</p>
-                                <p style="font-size: 12px; font-weight: bold; text-decoration: underline; margin: 0;">
-                                    Dyan
-                                    Mardinata Putra</p>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-
-            </div>
-        </div>
+    <div class="d-flex gap-2">
+        <a href="<?= base_url('admin/reports/waste/export' . ($qs ? '?' . $qs : '')) ?>" class="btn btn-outline-success btn-sm rounded-3 px-3">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Ekspor CSV
+        </a>
+        <button type="button" onclick="window.print()" class="btn btn-dark btn-sm rounded-3 px-3">
+            <i class="bi bi-printer me-1"></i> Cetak
+        </button>
     </div>
 </div>
 
-<!-- CSS TAMBAHAN AGAR LEBAR PENUH & BERSIH SAAT CETAK -->
-<style>
-.container-fluid {
-    max-width: 100% !important;
-}
+<div class="card border-0 shadow-sm rounded-4 mb-4 no-print">
+    <div class="card-body py-3">
+        <form method="get" action="<?= base_url('admin/reports/waste') ?>" class="row g-2 align-items-end">
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Dari Tanggal</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="<?= esc($start_date ?? '') ?>">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Sampai Tanggal</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="<?= esc($end_date ?? '') ?>">
+            </div>
+            <div class="col-12 col-md-6 d-flex gap-2">
+                <button type="submit" class="btn btn-dark btn-sm px-3">Filter</button>
+                <a href="<?= base_url('admin/reports/waste') ?>" class="btn btn-light btn-sm px-3">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
 
-@media print {
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <div class="text-center border-bottom pb-3 mb-3">
+            <h5 class="fw-bold text-uppercase mb-1"><?= esc($shopName) ?></h5>
+            <div class="fw-bold small">LAPORAN PRODUK WASTE / KERUGIAN STOK</div>
+        </div>
 
-    /* Sembunyikan SEMUA elemen di luar #printArea secara mutlak (termasuk Dashboard Admin & nama login) */
-    body * {
-        visibility: hidden !important;
-    }
-
-    /* Tampilkan kembali hanya #printArea dan isinya */
-    #printArea,
-    #printArea * {
-        visibility: visible !important;
-    }
-
-    /* Posisikan ulang area cetak ke sudut kiri atas kertas */
-    #printArea {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    /* Reset background dan margin halaman cetak */
-    body {
-        background-color: #fff !important;
-        color: #000 !important;
-        font-family: Arial, sans-serif !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    .card {
-        border: none !important;
-        box-shadow: none !important;
-        width: 100% !important;
-    }
-
-    .card-body {
-        padding: 0 !important;
-    }
-
-    /* Tampilkan kop laporan dan tanda tangan */
-    .print-header {
-        display: block !important;
-    }
-
-    .print-signature {
-        display: block !important;
-        page-break-inside: avoid;
-    }
-
-    /* Styling tabel agar rapi saat dicetak */
-    table.table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-    }
-
-    table.table th,
-    table.table td {
-        border: 1px solid #000 !important;
-        font-size: 10pt !important;
-        color: #000 !important;
-        padding: 6px 8px !important;
-    }
-
-    table.table th {
-        background-color: #e9ecef !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-        text-align: center;
-    }
-
-    table.signature-table td {
-        border: none !important;
-    }
-}
-</style>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Kode & Tanggal</th>
+                        <th>Produk & Batch</th>
+                        <th>Alasan</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-end">Estimasi Kerugian</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($wastes)): ?>
+                        <tr><td colspan="5" class="text-center py-4 text-muted small">Tidak ada data waste pada periode ini.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($wastes as $row): ?>
+                        <tr>
+                            <td class="small">
+                                <div class="fw-bold"><?= esc($row['waste_code']) ?></div>
+                                <small class="text-muted"><?= esc(date('d M Y', strtotime($row['waste_date']))) ?></small>
+                            </td>
+                            <td class="small">
+                                <div class="fw-semibold"><?= esc($row['product_name'] ?? '-') ?></div>
+                                <small class="text-muted">Batch: <?= esc($row['batch_number'] ?? '-') ?></small>
+                            </td>
+                            <td class="small">
+                                <div><?= esc($row['reason']) ?></div>
+                                <?php if (! empty($row['notes'])): ?>
+                                    <small class="text-muted"><?= esc($row['notes']) ?></small>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center fw-bold text-danger"><?= (int) $row['qty_waste'] ?> pcs</td>
+                            <td class="text-end fw-bold text-danger">Rp <?= number_format((float) ($row['estimated_loss'] ?? 0), 0, ',', '.') ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="3" class="text-end">TOTAL WASTE</th>
+                        <th class="text-center text-danger"><?= $totalQty ?> pcs</th>
+                        <th class="text-end text-danger">Rp <?= number_format($totalLoss, 0, ',', '.') ?></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>

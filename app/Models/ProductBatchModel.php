@@ -10,5 +10,16 @@ class ProductBatchModel extends Model
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $allowedFields    = ['product_id', 'batch_number', 'qty_remaining', 'expired_date', 'created_at', 'updated_at'];
+    protected $useTimestamps    = true;
+    protected $allowedFields    = [
+        'product_id',
+        'purchase_id',
+        'batch_number',
+        'qty_initial',
+        'qty_remaining',
+        'unit_cost',
+        'expired_date',
+        'created_at',
+        'updated_at',
+    ];
 }

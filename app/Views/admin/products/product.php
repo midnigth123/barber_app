@@ -1,423 +1,294 @@
 <?= $this->extend('admin/layout/main') ?>
 
 <?= $this->section('content') ?>
-
-<div class="row">
-    <div class="col-md-12">
-
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-            <!-- Card Header -->
-            <div
-                class="card-header bg-white py-4 px-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom border-light">
-                <div>
-                    <h4 class="fw-bold text-dark mb-1">Kelola Produk & Barang</h4>
-                    <p class="text-muted small mb-0">Kelola daftar inventaris produk, harga jual, dan stok barang</p>
-                </div>
-                <button
-                    class="btn px-4 py-2 rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2 text-dark"
-                    data-bs-toggle="modal" data-bs-target="#addProductModal"
-                    style="background: linear-gradient(135deg, #d4af37 0%, #aa771c 100%); font-weight: 700; font-size: 14px; border: none; transition: all 0.3s ease;">
-                    <i class="bi bi-plus-lg"></i> Tambah Produk
-                </button>
-            </div>
-
-            <!-- Card Body / Table -->
-            <div class="card-body p-4">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="text-uppercase text-secondary fs-7"
-                            style="font-size: 11px; letter-spacing: 0.8px; background-color: #f8f9fa;">
-                            <tr>
-                                <th class="py-3 px-3 rounded-start" width="5%">No</th>
-                                <th class="py-3">Nama Produk</th>
-                                <th class="py-3">Harga</th>
-                                <th class="py-3">Stok</th>
-                                <th class="py-3">Status</th>
-                                <th class="py-3 text-end rounded-end" width="22%">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($products)): ?>
-                                <tr>
-                                    <td colspan="6" class="text-center py-5 text-muted">
-                                        <i class="bi bi-box-seam fs-2 d-block mb-2 text-secondary opacity-50"></i>
-                                        Belum ada data produk tersedia.
-                                    </td>
-                                </tr>
-                            <?php else: ?>
-                                <?php $no = 1;
-                                foreach ($products as $p): ?>
-                                    <tr>
-                                        <td class="px-3 fw-bold text-secondary"><?= $no++ ?></td>
-                                        <td>
-                                            <!-- Nama produk dapat diklik untuk membuka modal detail batch FEFO -->
-                                            <a href="javascript:void(0);"
-                                                class="fw-bold text-dark text-decoration-none d-inline-flex align-items-center"
-                                                data-id="<?= $p['id'] ?>" data-name="<?= esc($p['product_name']) ?>"
-                                                data-bs-toggle="modal" data-bs-target="#modalBatchDetail"
-                                                title="Klik untuk melihat detail batch FEFO">
-                                                <i class="bi bi-box-seam text-warning me-2"></i>
-                                                <span><?= esc($p['product_name']) ?></span>
-                                                <i class="bi bi-info-circle text-muted ms-2 small"
-                                                    style="font-size: 0.85rem;"></i>
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <span class="fw-bold" style="color: #2b7a4b;">Rp
-                                                <?= number_format($p['selling_price'], 0, ',', '.') ?></span>
-                                        </td>
-                                        <td>
-                                            <span class="fw-semibold text-dark"><?= $p['stock'] ?> Pcs</span>
-                                        </td>
-                                        <td>
-                                            <span
-                                                class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fw-semibold"
-                                                style="font-size: 11px;">
-                                                <i class="bi bi-dot"></i> Tersedia
-                                            </span>
-                                        </td>
-                                        <td class="text-end">
-                                            <div class="d-flex justify-content-end gap-1">
-                                                <!-- Tombol Detail -->
-                                                <button
-                                                    class="btn btn-sm btn-light border shadow-sm rounded-3 px-2 py-1 text-info d-flex align-items-center gap-1 btn-detail"
-                                                    data-bs-toggle="modal" data-bs-target="#detailProductModal"
-                                                    data-name="<?= $p['product_name'] ?>"
-                                                    data-price="Rp <?= number_format($p['selling_price'], 0, ',', '.') ?>"
-                                                    data-stock="<?= $p['stock'] ?> Pcs" title="Detail Produk"
-                                                    style="font-size: 12px; font-weight: 600; background: #fdfdfd;">
-                                                    <i class="bi bi-eye"></i>
-                                                </button>
-
-                                                <!-- Tombol Edit -->
-                                                <button
-                                                    class="btn btn-sm btn-light border shadow-sm rounded-3 px-2 py-1 text-primary d-flex align-items-center gap-1 btn-edit"
-                                                    data-bs-toggle="modal" data-bs-target="#editProductModal"
-                                                    data-id="<?= $p['id'] ?>" data-name="<?= $p['product_name'] ?>"
-                                                    data-price="<?= $p['selling_price'] ?>" data-stock="<?= $p['stock'] ?>"
-                                                    title="Edit Produk"
-                                                    style="font-size: 12px; font-weight: 600; background: #fdfdfd;">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
-
-                                                <!-- Tombol Hapus -->
-                                                <button
-                                                    class="btn btn-sm btn-light border shadow-sm rounded-3 px-2 py-1 text-danger d-flex align-items-center gap-1 btn-delete"
-                                                    data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
-                                                    data-id="<?= $p['id'] ?>" title="Hapus Produk"
-                                                    style="font-size: 12px; font-weight: 600; background: #fdfdfd;">
-                                                    <i class="bi bi-trash3"></i>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h5 class="fw-bold mb-1">Master Produk & Kontrol Batch (FEFO)</h5>
+        <p class="text-muted small mb-0">Kelola master barang retail. Penambahan barang manual mulai dari stok 0 (masuk lewat Penerimaan), atau gunakan <strong>Import CSV</strong> untuk unggah massal.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="<?= base_url('admin/products/stock-card') ?>" class="btn btn-outline-secondary btn-sm rounded-3 px-3 py-2">
+            <i class="bi bi-card-list me-1"></i> Kartu Stok
+        </a>
+        <button type="button" class="btn btn-outline-success btn-sm rounded-3 px-3 py-2" data-bs-toggle="modal" data-bs-target="#importCsvModal">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i> Import CSV
+        </button>
+        <a href="<?= base_url('admin/products/receiving') ?>" class="btn btn-outline-dark btn-sm rounded-3 px-3 py-2">
+            <i class="bi bi-truck me-1"></i> Penerimaan (Restock)
+        </a>
+        <button type="button" class="btn btn-dark-gold btn-sm rounded-3 px-3 py-2" data-bs-toggle="modal" data-bs-target="#addProductModal">
+            <i class="bi bi-plus-circle me-1"></i> Tambah Produk
+        </button>
     </div>
 </div>
 
-<!-- ================= MODAL ALERT SUKSES OTOMATIS ================= -->
-<?php if (session()->getFlashdata('success')): ?>
-    <div class="modal fade" id="successAlertModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content border-0 shadow-lg rounded-4 text-center p-4" style="background: #ffffff;">
-                <div class="mb-3 mx-auto d-flex align-items-center justify-content-center rounded-circle shadow-sm"
-                    style="width: 65px; height: 65px; background: rgba(212, 175, 55, 0.15); color: #b8860b; font-size: 32px;">
-                    <i class="bi bi-check-circle-fill"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-2">Berhasil!</h5>
-                <p class="text-muted small mb-0"><?= session()->getFlashdata('success') ?></p>
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-0">
+        <?php if (empty($products)): ?>
+            <div class="text-center py-5 text-muted small">Belum ada data produk. Tambahkan secara manual atau gunakan tombol <strong>Import CSV</strong>.</div>
+        <?php else: ?>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Nama Produk</th>
+                            <th class="text-end">Harga Jual</th>
+                            <th class="text-center">Stok Tersedia</th>
+                            <th class="text-center">Min. Stok</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-end pe-4">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($products as $p): ?>
+                        <?php
+                            $stock    = (int) ($p['stock'] ?? 0);
+                            $minStock = (int) ($p['min_stock'] ?? 5);
+                            $isActive = (int) ($p['is_active'] ?? 1) === 1;
+                        ?>
+                        <tr class="<?= $isActive ? '' : 'table-light text-muted' ?>">
+                            <td class="ps-4">
+                                <div class="fw-semibold"><?= esc($p['product_name']) ?></div>
+                                <small class="text-muted"><?= (int) ($p['active_batches'] ?? 0) ?> batch aktif</small>
+                            </td>
+                            <td class="text-end fw-bold">Rp <?= number_format((float) $p['selling_price'], 0, ',', '.') ?></td>
+                            <td class="text-center">
+                                <?php if ($stock <= 0): ?>
+                                    <span class="badge bg-danger">Habis (0)</span>
+                                <?php elseif ($stock <= $minStock): ?>
+                                    <span class="badge bg-warning text-dark">Menipis (<?= $stock ?>)</span>
+                                <?php else: ?>
+                                    <span class="badge bg-success bg-opacity-10 text-success fw-bold"><?= $stock ?> pcs</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center small text-muted"><?= $minStock ?> pcs</td>
+                            <td class="text-center">
+                                <span class="badge <?= $isActive ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-25 text-secondary' ?>">
+                                    <?= $isActive ? 'Aktif' : 'Nonaktif' ?>
+                                </span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="<?= base_url('admin/products/stock-card?product_id=' . (int) $p['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Lihat Kartu Stok">
+                                    <i class="bi bi-card-list"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-view-batches"
+                                    data-id="<?= (int) $p['id'] ?>"
+                                    data-name="<?= esc($p['product_name']) ?>" title="Lihat Batch FEFO">
+                                    <i class="bi bi-layers"></i> Batch
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-dark btn-edit-product"
+                                    data-id="<?= (int) $p['id'] ?>"
+                                    data-name="<?= esc($p['product_name']) ?>"
+                                    data-price="<?= (float) $p['selling_price'] ?>"
+                                    data-min-stock="<?= $minStock ?>">
+                                    <i class="bi bi-pencil-square"></i> Edit
+                                </button>
+                                <form action="<?= base_url('admin/products/delete/' . (int) $p['id']) ?>" method="post" class="d-inline" onsubmit="return confirm('<?= $isActive ? 'Nonaktifkan produk ini?' : 'Aktifkan kembali produk ini?' ?>')">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-danger' : 'btn-outline-success' ?>">
+                                        <i class="bi <?= $isActive ? 'bi-slash-circle' : 'bi-check-circle' ?>"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
-        </div>
+        <?php endif; ?>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var successModalEl = document.getElementById('successAlertModal');
-            var successModal = new bootstrap.Modal(successModalEl);
-            successModal.show();
-            setTimeout(function() {
-                successModal.hide();
-            }, 4000);
-        });
-    </script>
-<?php endif; ?>
+</div>
 
-<!-- ================= 1. MODAL TAMBAH PRODUK ================= -->
+<!-- MODAL TAMBAH PRODUK (TANPA INPUT STOK AWAL) -->
 <div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= base_url('admin/products/create') ?>" method="post" class="w-100">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                <div class="modal-header text-white px-4 py-3 border-0" style="background: #111111;">
-                    <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                        <i class="bi bi-plus-circle-fill" style="color: #d4af37;"></i> Tambah Produk Baru
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4 bg-light">
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small text-secondary">Nama Produk / Barang</label>
-                        <input type="text" name="product_name" class="form-control rounded-3 py-2 bg-white" required
-                            placeholder="Contoh: Pomade Suavecito Premium">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Tambah Master Produk Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="<?= base_url('admin/products/create') ?>" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-body pt-3">
+                    <div class="alert alert-light border small mb-3">
+                        <i class="bi bi-info-circle-fill text-warning me-1"></i>
+                        Stok awal otomatis <strong>0</strong>. Penambahan stok barang wajib dilakukan melalui menu <strong>Penerimaan (Restock)</strong> agar batch FEFO &amp; Kartu Stok tercatat akurat.
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-secondary">Harga Jual (Rp)</label>
-                        <input type="number" name="price" class="form-control rounded-3 py-2 bg-white" required
-                            placeholder="Contoh: 95000">
+                        <label class="form-label small fw-semibold">Nama Produk *</label>
+                        <input type="text" name="product_name" class="form-control" placeholder="Contoh: Pomade Waterbased 100g" required>
                     </div>
-                    <div class="mb-1">
-                        <label class="form-label fw-semibold small text-secondary">Jumlah Stok Awal</label>
-                        <input type="number" name="stock" class="form-control rounded-3 py-2 bg-light text-muted"
-                            value="0" readonly disabled
-                            title="Stok dihitung otomatis dari menu Penerimaan Produk (Restock)">
-                        <div class="form-text text-muted" style="font-size: 0.75rem;">
-                            <i class="bi bi-info-circle me-1"></i> Stok dikelola otomatis melalui menu Penerimaan Produk.
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold">Harga Jual (Rp) *</label>
+                            <input type="number" name="price" class="form-control" min="0" step="500" required>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold">Batas Stok Min.</label>
+                            <input type="number" name="min_stock" class="form-control" min="0" value="5">
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-white px-4 py-3 border-0">
-                    <button type="button" class="btn btn-light rounded-3 px-4 btn-sm fw-semibold"
-                        data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn rounded-3 px-4 btn-sm fw-bold shadow-sm text-dark"
-                        style="background: linear-gradient(135deg, #d4af37 0%, #aa771c 100%);">Simpan Produk</button>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-dark-gold">Simpan Master Produk</button>
                 </div>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 </div>
 
-<!-- ================= 2. MODAL EDIT PRODUK ================= -->
+<!-- MODAL IMPORT CSV MASTER PRODUK -->
+<div class="modal fade" id="importCsvModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Import Master Barang (CSV)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="<?= base_url('admin/products/import-csv') ?>" method="post" enctype="multipart/form-data">
+                <?= csrf_field() ?>
+                <div class="modal-body pt-3">
+                    <div class="alert alert-light border small mb-3">
+                        <div class="fw-semibold mb-1">Format Kolom CSV:</div>
+                        <code>product_name, selling_price, min_stock, initial_stock, unit_cost, expired_date, supplier_name</code>
+                        <div class="mt-2 text-muted">
+                            Jika kolom <code>initial_stock &gt; 0</code>, sistem otomatis membuat penerimaan terkonfirmasi, batch FEFO, dan mencatat <strong>Barang Masuk</strong> pada <strong>Kartu Stok</strong>.
+                        </div>
+                        <div class="mt-2">
+                            <a href="<?= base_url('admin/products/import-template') ?>" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-download me-1"></i> Download Template CSV
+                            </a>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Pilih File CSV (maks. 2MB) *</label>
+                        <input type="file" name="csv_file" class="form-control" accept=".csv,text/csv" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success fw-semibold">
+                        <i class="bi bi-upload me-1"></i> Unggah &amp; Import
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDIT PRODUK -->
 <div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form id="formEditProduct" action="" method="post" class="w-100">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                <div class="modal-header text-white px-4 py-3 border-0" style="background: #111111;">
-                    <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                        <i class="bi bi-pencil-square text-warning"></i> Edit Data Produk
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4 bg-light">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Edit Produk</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editProductForm" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-body pt-3">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-secondary">Nama Produk</label>
-                        <input type="text" name="product_name" id="edit_product_name"
-                            class="form-control rounded-3 py-2 bg-white" required>
+                        <label class="form-label small fw-semibold">Nama Produk *</label>
+                        <input type="text" name="product_name" id="editProdName" class="form-control" required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small text-secondary">Harga Jual (Rp)</label>
-                        <input type="number" name="price" id="edit_price" class="form-control rounded-3 py-2 bg-light text-muted"
-                            value="0" readonly disabled
-                            title="Harga jual dikelola melalui sistem terpusat">
-                        <div class="form-text text-muted" style="font-size: 0.75rem;">
-                            <i class="bi bi-info-circle me-1"></i> Harga jual dikelola secara otomatis/terpusat.
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold">Harga Jual (Rp) *</label>
+                            <input type="number" name="price" id="editProdPrice" class="form-control" min="0" step="500" required>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold">Batas Stok Min.</label>
+                            <input type="number" name="min_stock" id="editProdMinStock" class="form-control" min="0">
                         </div>
                     </div>
-                    <div class="mb-1">
-                        <label class="form-label fw-semibold small text-secondary">Jumlah Stok</label>
-                        <input type="number" name="stock" id="edit_stock" class="form-control rounded-3 py-2 bg-light text-muted"
-                            value="0" readonly disabled
-                            title="Stok dikelola otomatis melalui menu Penerimaan Produk">
-                        <div class="form-text text-muted" style="font-size: 0.75rem;">
-                            <i class="bi bi-info-circle me-1"></i> Stok tidak dapat diubah manual, dikelola otomatis melalui menu Penerimaan Produk.
-                        </div>
+                    <div class="form-text small">
+                        <i class="bi bi-info-circle me-1"></i>Perubahan jumlah stok dilakukan melalui menu <strong>Penerimaan (Restock)</strong>, <strong>Stok Opname</strong>, atau <strong>Waste</strong> agar batch FEFO &amp; Kartu Stok selalu sinkron.
                     </div>
                 </div>
-                <div class="modal-footer bg-white px-4 py-3 border-0">
-                    <button type="button" class="btn btn-light rounded-3 px-4 btn-sm fw-semibold"
-                        data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn rounded-3 px-4 btn-sm fw-bold shadow-sm text-dark"
-                        style="background: linear-gradient(135deg, #d4af37 0%, #aa771c 100%);">Perbarui Produk</button>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-dark-gold">Perbarui</button>
                 </div>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- ================= 3. MODAL DETAIL PRODUK ================= -->
-<div class="modal fade" id="detailProductModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header text-white px-4 py-3 border-0" style="background: #111111;">
-                <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                    <i class="bi bi-info-circle-fill text-info"></i> Detail Informasi Produk
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                    aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4 bg-light">
-                <div class="bg-white p-3 rounded-3 shadow-sm border border-light">
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-0">
-                            <span class="text-secondary small fw-semibold">Nama Produk</span>
-                            <span class="fw-bold text-dark" id="detail-name">-</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-0">
-                            <span class="text-secondary small fw-semibold">Harga Jual</span>
-                            <span class="fw-bold text-success" id="detail-price">-</span>
-                        </li>
-                        <li
-                            class="list-group-item d-flex justify-content-between align-items-center py-3 px-0 border-0">
-                            <span class="text-secondary small fw-semibold">Stok Tersedia</span>
-                            <span class="fw-bold text-dark" id="detail-stock">-</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-            <div class="modal-footer bg-white px-4 py-3 border-0">
-                <button type="button" class="btn btn-dark rounded-3 px-4 btn-sm fw-semibold" data-bs-dismiss="modal"
-                    style="background: #111;">Tutup</button>
-            </div>
+            </form>
         </div>
     </div>
 </div>
 
-<!-- ================= 4. MODAL KONFIRMASI HAPUS ================= -->
-<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden text-center p-3">
-            <div class="modal-body pt-4">
-                <div class="avatar-icon mb-3 mx-auto d-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger rounded-circle"
-                    style="width: 60px; height: 60px; font-size: 28px;">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Hapus Produk?</h5>
-                <p class="text-muted small mb-4">Tindakan ini tidak dapat dibatalkan. Data produk akan dihapus permanen
-                    dari sistem.</p>
-                <div class="d-flex gap-2 justify-content-center">
-                    <button type="button" class="btn btn-light rounded-3 px-3 py-2 btn-sm fw-semibold w-50"
-                        data-bs-dismiss="modal">Batal</button>
-                    <a href="#" id="confirmDeleteBtn"
-                        class="btn btn-danger rounded-3 px-3 py-2 btn-sm fw-bold w-50 shadow-sm">Ya, Hapus</a>
-                </div>
+<!-- MODAL DETAIL BATCH FEFO -->
+<div class="modal fade" id="batchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Batch Aktif (Urutan FEFO): <span id="batchProductTitle" class="text-warning"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-        </div>
-    </div>
-</div>
-<!-- Modal Detail Batch FEFO -->
-<div class="modal fade" id="modalBatchDetail" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold">
-                    <i class="bi bi-layers text-warning me-2"></i> Detail Batch & FEFO: <span id="productNameTitle"
-                        class="text-primary"></span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body py-3">
+            <div class="modal-body pt-3">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light text-secondary small">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
                             <tr>
-                                <th class="py-3">No. Batch</th>
-                                <th class="py-3 text-center">Stok Awal</th>
-                                <th class="py-3 text-center">Sisa Stok</th>
-                                <th class="py-3">Expired Date</th>
-                                <th class="py-3">Tanggal Masuk</th>
+                                <th>No. Batch</th>
+                                <th class="text-center">Stok Awal</th>
+                                <th class="text-center">Sisa Stok</th>
+                                <th class="text-end">HPP / Unit</th>
+                                <th class="text-end">Kedaluwarsa</th>
                             </tr>
                         </thead>
                         <tbody id="batchTableBody">
-                            <tr>
-                                <td colspan="5" class="text-center py-3 text-muted">Memuat data...</td>
-                            </tr>
+                            <tr><td colspan="5" class="text-center py-3 text-muted">Memuat data...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
-            <div class="modal-footer border-top-0 pt-0 pb-3">
-                <button type="button" class="btn btn-light border rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
-            </div>
         </div>
     </div>
 </div>
+<?= $this->endSection() ?>
 
-<!-- ================= JAVASCRIPT MODAL INTERAKSI ================= -->
+<?= $this->section('scripts') ?>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Edit
-        const editButtons = document.querySelectorAll('.btn-edit');
-        editButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const id = this.getAttribute('data-id');
-                document.getElementById('edit_product_name').value = this.getAttribute('data-name');
-                document.getElementById('edit_price').value = this.getAttribute('data-price');
-                document.getElementById('edit_stock').value = this.getAttribute('data-stock');
-                document.getElementById('formEditProduct').action =
-                    "<?= base_url('admin/products/update/') ?>" + id;
-            });
-        });
-
-        // Detail
-        const detailButtons = document.querySelectorAll('.btn-detail');
-        detailButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                document.getElementById('detail-name').innerText = this.getAttribute('data-name');
-                document.getElementById('detail-price').innerText = this.getAttribute('data-price');
-                document.getElementById('detail-stock').innerText = this.getAttribute('data-stock');
-            });
-        });
-
-        // Hapus
-        const deleteButtons = document.querySelectorAll('.btn-delete');
-        deleteButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const id = this.getAttribute('data-id');
-                document.getElementById('confirmDeleteBtn').href =
-                    "<?= base_url('admin/products/delete/') ?>" + id;
-            });
+    document.querySelectorAll('.btn-edit-product').forEach(btn => {
+        btn.addEventListener('click', function () {
+            document.getElementById('editProductForm').action = '<?= base_url('admin/products/update') ?>/' + this.dataset.id;
+            document.getElementById('editProdName').value = this.dataset.name;
+            document.getElementById('editProdPrice').value = this.dataset.price;
+            document.getElementById('editProdMinStock').value = this.dataset.minStock;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('editProductModal')).show();
         });
     });
-    document.addEventListener("DOMContentLoaded", function() {
-        const modalBatchDetail = document.getElementById('modalBatchDetail');
-        if (modalBatchDetail) {
-            modalBatchDetail.addEventListener('show.bs.modal', function(event) {
-                let button = event.relatedTarget;
-                let productId = button.getAttribute('data-id');
-                let productName = button.getAttribute('data-name');
 
-                document.getElementById('productNameTitle').innerText = productName;
-                let tableBody = document.getElementById('batchTableBody');
-                tableBody.innerHTML =
-                    `<tr><td colspan="5" class="text-center py-3 text-muted">Memuat data batch...</td></tr>`;
+    document.querySelectorAll('.btn-view-batches').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const id = this.dataset.id;
+            document.getElementById('batchProductTitle').textContent = this.dataset.name;
+            const tbody = document.getElementById('batchTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">Memuat batch...</td></tr>';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('batchModal')).show();
 
-                fetch(`<?= base_url('admin/products/get-batches/') ?>/${productId}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        tableBody.innerHTML = '';
-                        if (!data || data.length === 0) {
-                            tableBody.innerHTML =
-                                `<tr><td colspan="5" class="text-center py-3 text-muted">Belum ada data batch aktif untuk produk ini.</td></tr>`;
-                            return;
-                        }
-
-                        data.forEach((batch) => {
-                            let row = `
-                            <tr>
-                                <td><span class="badge bg-light text-dark border px-2 py-1 font-monospace">${batch.batch_number}</span></td>
-                                <td class="text-center">${batch.qty_initial} Unit</td>
-                                <td class="text-center"><span class="badge bg-success bg-opacity-10 text-success px-2 py-1">${batch.qty_remaining} Unit</span></td>
-                                <td><span class="text-danger fw-semibold"><i class="bi bi-calendar-event me-1"></i> ${batch.expired_date}</span></td>
-                                <td class="text-muted small">${batch.created_at}</td>
-                            </tr>
-                        `;
-                            tableBody.innerHTML += row;
-                        });
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        tableBody.innerHTML =
-                            `<tr><td colspan="5" class="text-center py-3 text-danger">Gagal memuat data batch.</td></tr>`;
-                    });
-            });
-        }
+            try {
+                const res = await fetch('<?= base_url('admin/products/get-batches') ?>/' + id, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const batches = await res.json();
+                if (!Array.isArray(batches) || batches.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">Tidak ada batch dengan sisa stok &gt; 0.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = batches.map(b => `
+                    <tr>
+                        <td class="fw-semibold">${escapeHtml(b.batch_number)}</td>
+                        <td class="text-center">${Number(b.qty_initial || 0)}</td>
+                        <td class="text-center"><span class="badge bg-success bg-opacity-10 text-success">${Number(b.qty_remaining || 0)} pcs</span></td>
+                        <td class="text-end">Rp ${Math.round(Number(b.unit_cost || 0)).toLocaleString('id-ID')}</td>
+                        <td class="text-end">${escapeHtml(b.expired_date || 'Tidak ada')}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-danger">Gagal memuat data batch.</td></tr>';
+            }
+        });
     });
 </script>
-
 <?= $this->endSection() ?>

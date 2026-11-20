@@ -4,47 +4,47 @@ namespace App\Controllers\Admin\Master;
 
 use App\Controllers\BaseController;
 use App\Models\ServiceModel;
-use App\Models\ActivityLogModel;
 
 class ServiceCommissionController extends BaseController
 {
     public function index()
     {
-        $serviceModel = new ServiceModel();
+        $db       = \Config\Database::connect();
+        $services = $db->table('services s')
+            ->select('s.*, sc.category_name')
+            ->join('service_categories sc', 'sc.id = s.category_id', 'left')
+            ->where('s.is_active', 1)
+            ->orderBy('s.service_name', 'ASC')
+            ->get()
+            ->getResultArray();
 
-        $data = [
-            'title'    => 'Pengaturan Komisi Layanan - Admin Panel',
-            'services' => $serviceModel->findAll()
-        ];
-
-        return view('admin/services/commissions', $data);
+        return view('admin/services/commissions', [
+            'title'    => 'Pengaturan Komisi Layanan',
+            'services' => $services,
+        ]);
     }
 
     public function update($id)
     {
-        $db = \Config\Database::connect();
-        $logModel = new ActivityLogModel();
+        $id           = (int) $id;
+        $serviceModel = new ServiceModel();
+        $service      = $serviceModel->find($id);
 
-        $commissionRate = $this->request->getPost('commission_rate');
-        
-        // Ambil data layanan untuk keperluan log
-        $service = $db->table('services')->where('id', $id)->get()->getRowArray();
-        $serviceName = $service['service_name'] ?? 'Layanan #' . $id;
+        if (! $service) {
+            return redirect()->to('/admin/services/commissions')->with('error', 'Layanan tidak ditemukan.');
+        }
 
-        // Update langsung menggunakan query builder database
-        $db->table('services')->where('id', $id)->update([
-            'commission_rate' => $commissionRate,
-            'updated_at'      => date('Y-m-d H:i:s')
-        ]);
+        if (! $this->validate([
+            'commission_rate' => 'required|decimal|greater_than_equal_to[0]|less_than_equal_to[100]',
+        ])) {
+            return redirect()->to('/admin/services/commissions')->with('error', 'Persentase komisi harus bernilai antara 0% sampai 100%.');
+        }
 
-        // Catat ke log aktivitas
-        $logModel->save([
-            'user_id'    => session()->get('id') ?? null,
-            'activity'   => 'Memperbarui komisi layanan "' . $serviceName . '" menjadi ' . $commissionRate . '%',
-            'ip_address' => $this->request->getIPAddress()
-        ]);
+        $commissionRate = round((float) $this->request->getPost('commission_rate'), 2);
+        $serviceModel->update($id, ['commission_rate' => $commissionRate]);
 
-        return redirect()->to('/admin/services/commissions')->with('success', 'Komisi layanan berhasil diperbarui!');
+        $this->recordLog('Memperbarui komisi layanan "' . $service['service_name'] . '" menjadi ' . $commissionRate . '%');
+
+        return redirect()->to('/admin/services/commissions')->with('success', 'Komisi layanan "' . $service['service_name'] . '" berhasil diperbarui menjadi ' . $commissionRate . '%!');
     }
-
 }

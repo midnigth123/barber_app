@@ -7,47 +7,47 @@ use App\Models\ProfitLossReportModel;
 
 class ProfitLoss extends BaseController
 {
-    protected $profitLossModel;
-    protected $db;
-
-    public function __construct()
-    {
-        $this->profitLossModel = new ProfitLossReportModel();
-        $this->db = \Config\Database::connect(); // Tambahkan koneksi db jika butuh ambil rincian
-    }
-
     public function index()
     {
-        $startDate = $this->request->getGet('start_date') ?? date('Y-m-01');
-        $endDate   = $this->request->getGet('end_date') ?? date('Y-m-t');
+        $model     = new ProfitLossReportModel();
+        $startDate = $this->sanitizeDate($this->request->getGet('start_date')) ?? date('Y-m-01');
+        $endDate   = $this->sanitizeDate($this->request->getGet('end_date')) ?? date('Y-m-d');
 
-        // Ambil data utama dari model
-        $reportData = $this->profitLossModel->getProfitLossData($startDate, $endDate);
+        $report = $model->getProfitLossData($startDate, $endDate);
 
-        // Ambil rincian data transaksi & pengeluaran untuk tabel di view
-        $transactions = $this->db->table('transactions')
-            ->where('created_at >=', $startDate . ' 00:00:00')
-            ->where('created_at <=', $endDate . ' 23:59:59')
-            ->orderBy('created_at', 'DESC')
-            ->get()->getResultArray();
+        return view('admin/reports/profit_loss', array_merge($report, [
+            'title'      => 'Laporan Laba Rugi (Profit & Loss)',
+            'start_date' => $startDate,
+            'end_date'   => $endDate,
+            'setting'    => $this->getShopSetting(),
+        ]));
+    }
 
-        $expensesList = $this->db->table('expenses')
-            ->where('expense_date >=', $startDate)
-            ->where('expense_date <=', $endDate)
-            ->orderBy('expense_date', 'DESC')
-            ->get()->getResultArray();
+    public function exportCsv()
+    {
+        $model     = new ProfitLossReportModel();
+        $startDate = $this->sanitizeDate($this->request->getGet('start_date')) ?? date('Y-m-01');
+        $endDate   = $this->sanitizeDate($this->request->getGet('end_date')) ?? date('Y-m-d');
 
-        $data = [
-            'title'          => 'Laporan Laba Rugi',
-            'total_revenue'  => $reportData['total_revenue'] ?? 0,
-            'total_expenses' => $reportData['total_expense'] ?? 0, // Diubah pakai 's' agar cocok dengan view
-            'net_profit'     => $reportData['net_profit'] ?? 0,
-            'start_date'     => $startDate,
-            'end_date'       => $endDate,
-            'transactions'   => $transactions,   // Ditambahkan untuk tabel view
-            'expenses_list'  => $expensesList    // Ditambahkan untuk tabel view
+        $r = $model->getProfitLossData($startDate, $endDate);
+
+        $headers = ['Komponen', 'Nominal (Rp)'];
+        $rows    = [
+            ['Periode', "{$startDate} s/d {$endDate}"],
+            ['Pendapatan Jasa Cukur / Grooming', $r['service_revenue']],
+            ['Pendapatan Penjualan Produk', $r['product_revenue']],
+            ['Total Diskon', -$r['total_discount']],
+            ['Pendapatan Bersih (Excl. PPN)', $r['total_revenue']],
+            ['HPP Produk Terjual (COGS)', -$r['total_cogs']],
+            ['Komisi Kapster', -$r['total_commission']],
+            ['Laba Kotor (Gross Profit)', $r['gross_profit']],
+            ['Pengeluaran Operasional', -$r['total_expense']],
+            ['Beban Gaji & Tunjangan Pegawai', -$r['payroll_cost']],
+            ['Kerugian Produk Rusak/Waste', -$r['waste_loss']],
+            ['Laba / Rugi Bersih (Net Profit)', $r['net_profit']],
+            ['PPN Terkumpul (Titipan Pajak)', $r['total_ppn']],
         ];
 
-        return view('admin/reports/profit_loss', $data);
+        return $this->csvResponse("laporan-laba-rugi-{$startDate}-sd-{$endDate}.csv", $headers, $rows);
     }
 }

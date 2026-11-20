@@ -6,8 +6,9 @@ use CodeIgniter\Model;
 
 class ProductModel extends Model
 {
-    protected $table            = 'products';
-    protected $primaryKey       = 'id';
-    protected $allowedFields    = ['product_name', 'purchase_price', 'selling_price', 'stock', 'is_active'];
-    protected $useTimestamps    = false;
+    protected $table         = 'products';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
+    protected $useTimestamps = true;
+    protected $allowedFields = ['product_name', 'selling_price', 'stock', 'min_stock', 'is_active'];
 }

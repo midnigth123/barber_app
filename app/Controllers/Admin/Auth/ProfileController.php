@@ -3,80 +3,88 @@
 namespace App\Controllers\Admin\Auth;
 
 use App\Controllers\BaseController;
+use App\Models\UserModel;
 
 class ProfileController extends BaseController
 {
     public function updateProfile()
     {
-        $name     = $this->request->getPost('name');
-        $username = $this->request->getPost('username');
-
-        $userId = session()->get('id');
-        if (!$userId) {
+        $userId = (int) session()->get('id');
+        if ($userId <= 0) {
             return redirect()->to('/login');
         }
 
-        $db = \Config\Database::connect();
-        $db->table('users')->where('id', $userId)->update([
-            'name'       => $name,
-            'username'   => $username,
-            'updated_at' => date('Y-m-d H:i:s')
+        $rules = [
+            'name'     => 'required|min_length[2]|max_length[100]',
+            'username' => "required|alpha_dash|min_length[3]|max_length[50]|is_unique[users.username,id,{$userId}]",
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->with('error', implode(' ', $this->validator->getErrors()));
+        }
+
+        $name     = trim((string) $this->request->getPost('name'));
+        $username = trim((string) $this->request->getPost('username'));
+
+        $userModel = new UserModel();
+        $userModel->update($userId, [
+            'name'     => $name,
+            'username' => $username,
         ]);
 
         session()->set([
             'name'     => $name,
-            'username' => $username
+            'username' => $username,
         ]);
 
-        // $this->recordLog('Menambahkan layanan baru: ' . $this->request->getPost('name'));
-        // Berikan flashdata sukses profil
+        $this->recordLog('Memperbarui profil akun sendiri (' . $username . ')');
+
         return redirect()->back()->with('success_profile', 'Profil berhasil diperbarui!');
     }
 
     public function updatePassword()
     {
-        $oldPassword     = $this->request->getPost('old_password');
-        $newPassword     = $this->request->getPost('new_password');
-        $confirmPassword = $this->request->getPost('confirm_password');
-
-        if ($newPassword !== $confirmPassword) {
-            return redirect()->back()->with('error', 'Konfirmasi password baru tidak cocok.');
-        }
-
-        $userId = session()->get('id');
-        if (!$userId) {
+        $userId = (int) session()->get('id');
+        if ($userId <= 0) {
             return redirect()->to('/login');
         }
 
-        $db = \Config\Database::connect();
-        $builder = $db->table('users');
-        $user = $builder->where('id', $userId)->get()->getRow();
+        $oldPassword     = (string) $this->request->getPost('old_password');
+        $newPassword     = (string) $this->request->getPost('new_password');
+        $confirmPassword = (string) $this->request->getPost('confirm_password');
 
-        if (!$user) {
+        if (strlen($newPassword) < 6) {
+            return redirect()->back()->with('error', 'Kata sandi baru minimal 6 karakter.');
+        }
+
+        if ($newPassword !== $confirmPassword) {
+            return redirect()->back()->with('error', 'Konfirmasi kata sandi baru tidak cocok.');
+        }
+
+        $userModel = new UserModel();
+        $user      = $userModel->find($userId);
+
+        if (! $user) {
             return redirect()->back()->with('error', 'Data pengguna tidak ditemukan.');
         }
 
-        $isPasswordCorrect = false;
-        if (password_get_info($user->password)['algo']) {
-            $isPasswordCorrect = password_verify($oldPassword, $user->password);
-        } else {
-            $isPasswordCorrect = ($oldPassword === $user->password);
+        $storedHash = (string) $user['password'];
+        $isHashed   = password_get_info($storedHash)['algo'] !== null;
+        $isCorrect  = $isHashed
+            ? password_verify($oldPassword, $storedHash)
+            : hash_equals($storedHash, $oldPassword);
+
+        if (! $isCorrect) {
+            return redirect()->back()->with('error', 'Kata sandi lama yang Anda masukkan salah.');
         }
 
-        if (!$isPasswordCorrect) {
-            return redirect()->back()->with('error', 'Password lama yang Anda masukkan salah.');
-        }
-
-        $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
-
-        $builder->where('id', $userId)->update([
-            'password'   => $hashedPassword,
-            'updated_at' => date('Y-m-d H:i:s')
+        $userModel->update($userId, [
+            'password' => password_hash($newPassword, PASSWORD_DEFAULT),
         ]);
 
-        // $this->recordLog('Menambahkan layanan baru: ' . $this->request->getPost('name'));
+        session()->regenerate(true);
+        $this->recordLog('Memperbarui kata sandi akun sendiri');
 
-        // Berikan flashdata sukses password
-        return redirect()->back()->with('success_password', 'Kata sandi berhasil diperbarui dan dienkripsi!');
+        return redirect()->back()->with('success_password', 'Kata sandi berhasil diperbarui!');
     }
 }

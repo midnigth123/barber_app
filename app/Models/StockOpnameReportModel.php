@@ -11,33 +11,32 @@ class StockOpnameReportModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
+    protected $useTimestamps    = false;
     protected $allowedFields    = [
-        'opname_id', 
-        'batch_id', 
-        'system_stock', 
-        'physical_stock', 
-        'difference', 
-        'notes'
+        'opname_id',
+        'batch_id',
+        'system_stock',
+        'physical_stock',
+        'difference',
     ];
 
-    protected $useTimestamps = true;
-    protected $dateFormat    = 'datetime';
-    protected $createdField  = 'created_at';
-    protected $updatedField  = '';
-
-    // Method untuk mengambil data dengan join ke stock_opnames, product_batches, dan products
-    public function getFilteredStockOpname($startDate = null, $endDate = null)
+    public function getFilteredStockOpname(?string $startDate = null, ?string $endDate = null): array
     {
-        $builder = $this->select('stock_opname_details.*, stock_opnames.opname_code, stock_opnames.start_date, products.product_name as product_name, product_batches.batch_number')
-                        ->join('stock_opnames', 'stock_opnames.id = stock_opname_details.opname_id', 'left')
-                        ->join('product_batches', 'product_batches.id = stock_opname_details.batch_id', 'left')
-                        ->join('products', 'products.id = product_batches.product_id', 'left');
+        $builder = $this->select('stock_opname_details.*, stock_opnames.opname_code, stock_opnames.start_date as opname_date, stock_opnames.end_date, stock_opnames.notes, stock_opnames.status as opname_status, products.product_name, product_batches.batch_number, product_batches.unit_cost')
+            ->join('stock_opnames', 'stock_opnames.id = stock_opname_details.opname_id', 'inner')
+            ->join('product_batches', 'product_batches.id = stock_opname_details.batch_id', 'left')
+            ->join('products', 'products.id = product_batches.product_id', 'left')
+            ->where('stock_opnames.status', 'completed');
 
-        if (!empty($startDate) && !empty($endDate)) {
-            $builder = $builder->where('stock_opnames.start_date >=', $startDate)
-                               ->where('stock_opnames.start_date <=', $endDate);
+        if (! empty($startDate)) {
+            $builder->where('stock_opnames.start_date >=', $startDate . ' 00:00:00');
+        }
+        if (! empty($endDate)) {
+            $builder->where('stock_opnames.start_date <=', $endDate . ' 23:59:59');
         }
 
-        return $builder->findAll();
+        return $builder->orderBy('stock_opnames.start_date', 'DESC')
+            ->orderBy('stock_opname_details.id', 'DESC')
+            ->findAll();
     }
 }

@@ -3,135 +3,198 @@
 namespace App\Controllers\Admin\Master;
 
 use App\Controllers\BaseController;
-use App\Models\ActivityLogModel;
+use App\Models\StockMovementModel;
 
 class ProductPurchaseController extends BaseController
 {
     public function index()
     {
         $db = \Config\Database::connect();
-        
-        // Ambil riwayat penerimaan produk beserta nama produknya
-        $purchasesQuery = $db->table('product_purchases')
-                             ->select('product_purchases.*, products.product_name')
-                             ->join('products', 'products.id = product_purchases.product_id', 'left')
-                             ->orderBy('product_purchases.created_at', 'DESC')
-                             ->get();
-                             
-        $purchases = $purchasesQuery ? $purchasesQuery->getResultArray() : [];
 
-        // Ambil daftar produk untuk pilihan di modal tambah
-        $productsQuery = $db->table('products')->where('is_active', 1)->get();
-        $products = $productsQuery ? $productsQuery->getResultArray() : [];
+        $purchases = $db->table('product_purchases')
+            ->select('product_purchases.*, products.product_name, users.name as created_by_name')
+            ->join('products', 'products.id = product_purchases.product_id', 'left')
+            ->join('users', 'users.id = product_purchases.user_id', 'left')
+            ->orderBy('product_purchases.created_at', 'DESC')
+            ->get()
+            ->getResultArray();
 
-        $data = [
-            'title'     => 'Penerimaan Produk (Restock) - Admin Panel',
+        $products = $db->table('products')
+            ->where('is_active', 1)
+            ->orderBy('product_name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $suppliers = $db->table('suppliers')
+            ->where('is_active', 1)
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return view('admin/products/purchases', [
+            'title'     => 'Penerimaan Produk (Restock)',
             'purchases' => $purchases,
-            'products'  => $products
-        ];
-
-        return view('admin/products/purchases', $data);
+            'products'  => $products,
+            'suppliers' => $suppliers,
+        ]);
     }
 
     public function store()
     {
-        $db = \Config\Database::connect();
+        $rules = [
+            'product_id'     => 'required|is_natural_no_zero',
+            'qty_received'   => 'required|is_natural_no_zero',
+            'purchase_price' => 'required|decimal|greater_than_equal_to[0]',
+            'supplier_name'  => 'permit_empty|max_length[100]',
+            'invoice_number' => 'permit_empty|max_length[50]',
+            'expired_date'   => 'permit_empty|valid_date[Y-m-d]',
+        ];
 
-        $productId     = $this->request->getPost('product_id');
+        if (! $this->validate($rules)) {
+            return redirect()->to('/admin/products/receiving')->withInput()->with('error', implode(' ', $this->validator->getErrors()));
+        }
+
+        $db        = \Config\Database::connect();
+        $productId = (int) $this->request->getPost('product_id');
+        $product   = $db->table('products')->where('id', $productId)->where('is_active', 1)->get()->getRowArray();
+
+        if (! $product) {
+            return redirect()->to('/admin/products/receiving')->with('error', 'Produk tidak ditemukan atau tidak aktif.');
+        }
+
         $qtyReceived   = (int) $this->request->getPost('qty_received');
-        $purchasePrice = $this->request->getPost('purchase_price');
-        $supplierName  = $this->request->getPost('supplier_name');
-        $invoiceNumber = $this->request->getPost('invoice_number');
-        $expiredDate   = $this->request->getPost('expired_date');
-        $notes         = $this->request->getPost('notes');
+        $purchasePrice = $this->parseAmountInput($this->request->getPost('purchase_price'));
+        $supplierId    = (int) ($this->request->getPost('supplier_id') ?? 0);
+        $supplierName  = trim((string) $this->request->getPost('supplier_name'));
+        if ($supplierId > 0) {
+            $supRow = $db->table('suppliers')->where('id', $supplierId)->get()->getRowArray();
+            if ($supRow) {
+                $supplierName = $supRow['name'];
+            } else {
+                $supplierId = 0;
+            }
+        }
+        $invoiceNumber = trim((string) $this->request->getPost('invoice_number'));
+        $expiredDate   = $this->sanitizeDate($this->request->getPost('expired_date'));
+        $notes         = trim((string) $this->request->getPost('notes'));
 
-        // Generate nomor batch otomatis oleh sistem
-        $batchNumber = 'BAT-' . $productId . '-' . date('Ym') . '-' . strtoupper(substr(uniqid(), -4));
+        $batchNumber = 'BAT-' . $productId . '-' . date('Ym') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $now         = date('Y-m-d H:i:s');
 
-        // Simpan data restock sebagai pending (stok belum masuk sebelum dikonfirmasi)
         $db->table('product_purchases')->insert([
-            'invoice_number' => $invoiceNumber,
+            'invoice_number' => $invoiceNumber ?: null,
             'batch_number'   => $batchNumber,
-            'supplier_name'  => $supplierName,
+            'supplier_id'    => $supplierId > 0 ? $supplierId : null,
+            'supplier_name'  => $supplierName ?: null,
             'product_id'     => $productId,
             'qty_received'   => $qtyReceived,
             'purchase_price' => $purchasePrice,
             'expired_date'   => $expiredDate,
-            'user_id'        => session()->get('id') ?? null,
-            'notes'          => $notes,
+            'user_id'        => session()->get('id'),
+            'notes'          => $notes ?: null,
             'status'         => 'pending',
-            'created_at'     => date('Y-m-d H:i:s')
+            'created_at'     => $now,
+            'updated_at'     => $now,
         ]);
+
+        $this->recordLog('Mencatat restock pending "' . $product['product_name'] . '" qty ' . $qtyReceived . ' (Batch: ' . $batchNumber . ')');
 
         return redirect()->to('/admin/products/receiving')->with('success', 'Penerimaan berhasil dicatat dengan No. Batch: ' . $batchNumber);
     }
 
     public function confirm($id)
-{
-    $db = \Config\Database::connect();
-    $logModel = new \App\Models\ActivityLogModel();
+    {
+        $id = (int) $id;
+        $db = \Config\Database::connect();
 
-    $purchase = $db->table('product_purchases')->where('id', $id)->get()->getRowArray();
+        $db->transBegin();
+        try {
+            // Lock purchase row to prevent double confirmation race condition
+            $purchase = $db->query('SELECT * FROM product_purchases WHERE id = ? FOR UPDATE', [$id])->getRowArray();
 
-    if (!$purchase) {
-        return redirect()->to('/admin/products/receiving')->with('error', 'Data penerimaan tidak ditemukan.');
-    }
+            if (! $purchase) {
+                $db->transRollback();
+                return redirect()->to('/admin/products/receiving')->with('error', 'Data penerimaan tidak ditemukan.');
+            }
 
-    if ($purchase['status'] === 'confirmed') {
-        return redirect()->to('/admin/products/receiving')->with('error', 'Penerimaan ini sudah dikonfirmasi sebelumnya.');
-    }
+            if ($purchase['status'] === 'confirmed') {
+                $db->transRollback();
+                return redirect()->to('/admin/products/receiving')->with('error', 'Penerimaan ini sudah dikonfirmasi sebelumnya.');
+            }
 
-    $productId   = $purchase['product_id'];
-    $qtyReceived = (int) $purchase['qty_received'];
-    $batchNumber = $purchase['batch_number'];
-    $expiredDate = $purchase['expired_date'];
+            $productId   = (int) $purchase['product_id'];
+            $qtyReceived = (int) $purchase['qty_received'];
+            $unitCost    = (float) ($purchase['purchase_price'] ?? 0);
+            $batchNumber = $purchase['batch_number'];
+            $expiredDate = $purchase['expired_date'] ?: null;
+            $now         = date('Y-m-d H:i:s');
 
-    $db->transStart();
+            $product = $db->query('SELECT * FROM products WHERE id = ? FOR UPDATE', [$productId])->getRowArray();
+            if (! $product) {
+                $db->transRollback();
+                return redirect()->to('/admin/products/receiving')->with('error', 'Produk terkait sudah tidak ditemukan.');
+            }
 
-    // 1. Update status pembelian
-    $db->table('product_purchases')->where('id', $id)->update([
-        'status' => 'confirmed'
-    ]);
-
-    // 2. Insert ke product_batches
-    $db->table('product_batches')->insert([
-        'product_id'    => $productId,
-        'batch_number'  => $batchNumber,
-        'qty_initial'   => $qtyReceived,
-        'qty_remaining' => $qtyReceived,
-        'expired_date'  => $expiredDate,
-        'created_at'    => date('Y-m-d H:i:s')
-    ]);
-
-    // 3. Update stok produk
-    $product = $db->table('products')->where('id', $productId)->get()->getRowArray();
-    if ($product) {
-        $newStock = $product['stock'] + $qtyReceived;
-        $db->table('products')->where('id', $productId)->update([
-            'stock'      => $newStock,
-            'updated_at' => date('Y-m-d H:i:s')
-        ]);
-    }
-
-    // 4. Log aktivitas (DIBUNGKUS TRY-CATCH AGAR TIDAK MEMBATALKAN TRANSAKSI UTAMA JIKA GAGAL)
-    try {
-        if (class_exists('\\App\\Models\\ActivityLogModel')) {
-            $logModel->save([
-                'user_id'    => session()->get('id') ?? null,
-                'activity'   => 'Konfirmasi restock & buat Batch FEFO untuk produk ID #' . $productId,
-                'ip_address' => $this->request->getIPAddress()
+            // 1. Confirm purchase
+            $db->table('product_purchases')->where('id', $id)->update([
+                'status'     => 'confirmed',
+                'updated_at' => $now,
             ]);
+
+            // 2. Insert FEFO batch with purchase link & unit cost
+            $db->table('product_batches')->insert([
+                'product_id'    => $productId,
+                'purchase_id'   => $id,
+                'batch_number'  => $batchNumber,
+                'qty_initial'   => $qtyReceived,
+                'qty_remaining' => $qtyReceived,
+                'unit_cost'     => $unitCost,
+                'expired_date'  => $expiredDate,
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ]);
+            $batchId = (int) $db->insertID();
+
+            // 3. Recompute product total stock from active batches for guaranteed consistency
+            $sumRow = $db->table('product_batches')
+                ->selectSum('qty_remaining', 'total_stock')
+                ->where('product_id', $productId)
+                ->get()
+                ->getRowArray();
+            $newBalance = (int) ($sumRow['total_stock'] ?? 0);
+
+            $db->table('products')->where('id', $productId)->update([
+                'stock'      => $newBalance,
+                'updated_at' => $now,
+            ]);
+
+            // 4. Record Kartu Stok (Barang Masuk - Restock)
+            StockMovementModel::logMovement(
+                $db,
+                $productId,
+                $batchId,
+                'in',
+                'purchase',
+                $purchase['invoice_number'] ?: $batchNumber,
+                $qtyReceived,
+                $newBalance,
+                $unitCost,
+                'Barang Masuk dari Penerimaan (Restock) - Batch ' . $batchNumber
+            );
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->to('/admin/products/receiving')->with('error', 'Gagal mengkonfirmasi penerimaan.');
+            }
+
+            $db->transCommit();
+            $this->recordLog('Konfirmasi restock "' . $product['product_name'] . '" +' . $qtyReceived . ' pcs (Batch: ' . $batchNumber . ')');
+
+            return redirect()->to('/admin/products/receiving')->with('success', 'Penerimaan dikonfirmasi! Batch FEFO aktif dan stok bertambah.');
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'ProductPurchase confirm error: ' . $e->getMessage());
+            return redirect()->to('/admin/products/receiving')->with('error', 'Terjadi kesalahan saat mengkonfirmasi penerimaan.');
         }
-    } catch (\Exception $ex) {
-        // Abaikan error log jika tabel log bermasalah, agar transaksi utama tetap sukses
     }
-
-    $db->transComplete();
-
-    if ($db->transStatus() === FALSE) {
-        return redirect()->to('/admin/products/receiving')->with('error', 'Gagal mengkonfirmasi penerimaan.');
-    }
-
-    return redirect()->to('/admin/products/receiving')->with('success', 'Penerimaan dikonfirmasi! Batch FEFO aktif dan stok bertambah.');
-}
 }

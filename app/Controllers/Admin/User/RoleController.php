@@ -3,45 +3,66 @@
 namespace App\Controllers\Admin\User;
 
 use App\Controllers\BaseController;
-use App\Models\ActivityLogModel;
+use App\Models\RoleModel;
 
 class RoleController extends BaseController
 {
     public function index()
     {
-        // Contoh data role statis atau ambil dari database model
-        // Anda bisa menyesuaikan dengan tabel roles database Anda
-        $db = \Config\Database::connect();
-        
-        $roles = [
-            ['name' => 'admin', 'description' => 'Akses penuh ke seluruh fitur panel admin dan kasir.', 'users_count' => $db->table('users')->where('role', 'admin')->countAllResults()],
-            ['name' => 'barber', 'description' => 'Akses khusus untuk melihat komisi dan layanan mandiri.', 'users_count' => $db->table('users')->where('role', 'barber')->countAllResults()],
-            ['name' => 'kasir', 'description' => 'Akses terbatas hanya untuk transaksi POS dan kasir.', 'users_count' => $db->table('users')->where('role', 'kasir')->countAllResults()],
-        ];
+        $db        = \Config\Database::connect();
+        $roleModel = new RoleModel();
+        $dbRoles   = $roleModel->orderBy('id', 'ASC')->findAll();
 
-        $data = [
-            'title' => 'Kelola Role Akses - Admin Panel',
-            'roles' => $roles
-        ];
+        $roles = [];
+        foreach ($dbRoles as $role) {
+            $roleName = strtolower(trim((string) $role['name']));
+            $roles[]  = [
+                'id'           => $role['id'],
+                'name'         => $roleName,
+                'display_name' => $role['display_name'] ?? ucfirst($roleName),
+                'description'  => $role['description'] ?? '',
+                'permissions'  => $roleModel->getPermissionsForRole($roleName),
+                'users_count'  => $db->table('users')->where('role', $roleName)->countAllResults(),
+            ];
+        }
 
-        return view('admin/users/roles', $data);
+        return view('admin/users/roles', [
+            'title'             => 'Kelola Role & Hak Akses',
+            'roles'             => $roles,
+            'permission_groups' => RoleModel::PERMISSION_GROUPS,
+            'permission_labels' => RoleModel::getAllPermissionLabels(),
+        ]);
     }
 
-    // Method untuk menyimpan pengaturan permission role
     public function updatePermission($roleName)
-{
-    $logModel = new ActivityLogModel();
-    $permissions = $this->request->getPost('permissions') ?? [];
+    {
+        $roleName  = strtolower(trim((string) $roleName));
+        $roleModel = new RoleModel();
+        $role      = $roleModel->where('name', $roleName)->first();
 
-    // Anda bisa menyimpan array $permissions ke database jika diperlukan tabel relasi khusus, 
-    // atau sekadar mencatatnya ke log aktivitas sistem:
+        if (! $role) {
+            return redirect()->to('admin/users/roles')->with('error', 'Role tidak ditemukan.');
+        }
 
-    $logModel->save([
-        'user_id'    => session()->get('id') ?? null,
-        'activity'   => 'Memperbarui hak akses (permission) untuk role: ' . strtoupper($roleName),
-        'ip_address' => $this->request->getIPAddress()
-    ]);
+        if ($roleName === 'admin') {
+            return redirect()->to('admin/users/roles')->with('error', 'Role Administrator selalu memiliki akses penuh.');
+        }
 
-    return redirect()->to('admin/users/roles')->with('success', 'Hak akses untuk role ' . strtoupper($roleName) . ' berhasil diperbarui!');
-}
+        $posted  = $this->request->getPost('permissions');
+        $posted  = is_array($posted) ? $posted : [];
+        $allowed = array_keys(RoleModel::getAllPermissionLabels());
+        $clean   = array_values(array_intersect($posted, $allowed));
+
+        if (! in_array('dashboard', $clean, true)) {
+            array_unshift($clean, 'dashboard');
+        }
+
+        $roleModel->update($role['id'], [
+            'permissions' => json_encode($clean),
+        ]);
+
+        $this->recordLog('Memperbarui hak akses role ' . strtoupper($roleName) . ' (' . count($clean) . ' modul aktif)');
+
+        return redirect()->to('admin/users/roles')->with('success', 'Hak akses untuk role ' . strtoupper($roleName) . ' berhasil disimpan (' . count($clean) . ' modul aktif)!');
+    }
 }

@@ -10,5 +10,15 @@ class ExpenseModel extends Model
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $allowedFields    = ['expense_date', 'title', 'category', 'amount', 'description', 'created_at', 'updated_at'];
+    protected $useTimestamps    = true;
+    protected $allowedFields    = [
+        'user_id',
+        'expense_date',
+        'title',
+        'category',
+        'amount',
+        'description',
+        'created_at',
+        'updated_at',
+    ];
 }
