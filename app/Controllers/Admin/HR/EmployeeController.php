@@ -13,15 +13,20 @@ class EmployeeController extends BaseController
         $db        = \Config\Database::connect();
         $userModel = new UserModel();
 
+        // Exclude LONGTEXT face_descriptor and user password hashes from list payload
         $employees = $db->table('employees e')
-            ->select('e.*, u.username, u.role as user_role')
+            ->select("e.id, e.user_id, e.employee_code, e.name, e.position, e.phone, e.join_date, e.base_salary, e.allowance, e.shift_start, e.shift_end, e.late_penalty_per_day, e.absent_penalty_per_day, e.overtime_rate_per_hour, e.is_active, e.face_photo, e.face_enrolled_at, (e.face_descriptor IS NOT NULL AND e.face_descriptor != '') as has_face, u.username, u.role as user_role", false)
             ->join('users u', 'u.id = e.user_id', 'left')
             ->orderBy('e.is_active', 'DESC')
             ->orderBy('e.name', 'ASC')
             ->get()
             ->getResultArray();
 
-        $users = $userModel->where('is_active', 1)->orderBy('name', 'ASC')->findAll();
+        $users = $userModel
+            ->select('id, name, username, role')
+            ->where('is_active', 1)
+            ->orderBy('name', 'ASC')
+            ->findAll();
 
         return view('admin/employees/index', [
             'title'     => 'Data Pegawai & Skema Gaji',
@@ -209,7 +214,14 @@ class EmployeeController extends BaseController
 
             $ext      = strtolower($m[1]) === 'png' ? 'png' : 'jpg';
             $fileName = 'emp_' . $id . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-            file_put_contents($uploadDir . DIRECTORY_SEPARATOR . $fileName, $binary);
+            if (@file_put_contents($uploadDir . DIRECTORY_SEPARATOR . $fileName, $binary) === false) {
+                log_message('error', 'Failed to write enrolled face photo: ' . $fileName);
+                return $this->response->setStatusCode(500)->setJSON([
+                    'status'    => 'error',
+                    'message'   => 'Gagal menyimpan file foto wajah ke server.',
+                    'csrf_hash' => csrf_hash(),
+                ]);
+            }
 
             if (! empty($employee['face_photo'])) {
                 $oldFile = FCPATH . ltrim((string) $employee['face_photo'], '/');

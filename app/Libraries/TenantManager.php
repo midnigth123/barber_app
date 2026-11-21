@@ -42,6 +42,7 @@ class TenantManager
             $model = new TenantModel();
             return $model->where('slug', strtolower(trim($slug)))->first();
         } catch (\Throwable $e) {
+            log_message('error', 'TenantManager::findBySlug failed: ' . $e->getMessage());
             return null;
         }
     }
@@ -55,26 +56,55 @@ class TenantManager
             $model = new TenantModel();
             return $model->where('is_default', 1)->first() ?? $model->orderBy('id', 'ASC')->first();
         } catch (\Throwable $e) {
+            log_message('error', 'TenantManager::getDefaultTenant failed: ' . $e->getMessage());
             return null;
         }
     }
 
     /**
-     * Resolve active tenant for the current HTTP request (subdomain -> session -> default).
+     * Clear authentication & tenant keys without destroying the session storage,
+     * so subsequent redirect()->with('error'|'success', ...) flashdata is preserved.
+     */
+    public static function clearAuthSession(): void
+    {
+        $session = session();
+        $session->remove([
+            'id',
+            'name',
+            'username',
+            'role',
+            'is_superadmin',
+            'superadmin_impersonating',
+            'permissions',
+            'tenant_id',
+            'tenant_slug',
+            'tenant_name',
+            'tenant_db',
+            'tenant_plan',
+            'logged_in',
+        ]);
+        $session->regenerate(true);
+    }
+
+    /**
+     * Resolve active tenant for the current HTTP request.
+     * Authenticated sessions are strictly bound to their session tenant_slug (fail-closed)
+     * to prevent Host-header cross-tenant spoofing or deleted-tenant fallback to Landlord.
      */
     public static function resolveActiveTenant(): ?array
     {
+        $session = session();
+        if ($session->get('logged_in')) {
+            $sessionSlug = trim((string) ($session->get('tenant_slug') ?? ''));
+            if ($sessionSlug === '') {
+                return null;
+            }
+            return self::findBySlug($sessionSlug);
+        }
+
         $subSlug = self::detectSubdomainSlug();
         if ($subSlug !== null) {
             $t = self::findBySlug($subSlug);
-            if ($t) {
-                return $t;
-            }
-        }
-
-        $sessionSlug = session()->get('tenant_slug');
-        if (! empty($sessionSlug)) {
-            $t = self::findBySlug((string) $sessionSlug);
             if ($t) {
                 return $t;
             }

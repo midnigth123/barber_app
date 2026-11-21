@@ -59,7 +59,8 @@
                             <th class="text-end">Komisi (Periode)</th>
                             <th class="text-end">Bagian Toko</th>
                             <th class="text-end">Sisa Belum Cair (Total)</th>
-                            <?php if (! $is_barber): ?>
+                            <?php $isAdmin = strtolower((string) session()->get('role')) === 'admin'; ?>
+                            <?php if ($isAdmin): ?>
                             <th class="text-end">Aksi</th>
                             <?php endif; ?>
                         </tr>
@@ -82,7 +83,7 @@
                                     Rp <?= number_format((float) $row['unpaid_balance'], 0, ',', '.') ?>
                                 </span>
                             </td>
-                            <?php if (! $is_barber): ?>
+                            <?php if ($isAdmin): ?>
                             <td class="text-end">
                                 <button type="button"
                                     class="btn btn-sm btn-gold btn-payout"

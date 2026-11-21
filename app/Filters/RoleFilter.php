@@ -30,22 +30,29 @@ class RoleFilter implements FilterInterface
         $isSuperImpersonating = (bool) $session->get('superadmin_impersonating') && (bool) $session->get('is_superadmin');
 
         if ($isSuperImpersonating) {
-            // Verify superadmin account against central Landlord database
+            // Verify superadmin account against central Landlord database (explicit non-secret columns)
             $landlordDb = Database::connect('landlord');
-            $user       = $landlordDb->table('users')->where('id', (int) $userId)->get()->getRowArray();
+            $user       = $landlordDb->table('users')
+                ->select('id, name, username, role, is_active, is_superadmin')
+                ->where('id', (int) $userId)
+                ->get()
+                ->getRowArray();
             if (! $user || (int) $user['is_active'] !== 1 || (int) ($user['is_superadmin'] ?? 0) !== 1) {
-                $session->destroy();
+                \App\Libraries\TenantManager::clearAuthSession();
                 return redirect()->to('/login')->with('error', 'Sesi Superadmin tidak valid.');
             }
             $roleName    = 'admin';
             $permissions = array_keys(RoleModel::getAllPermissionLabels());
             $session->set(['role' => 'admin', 'permissions' => $permissions]);
         } else {
+            // Select explicit non-secret columns (never fetch password hashes on every request)
             $userModel = new UserModel();
-            $user      = $userModel->find($userId);
+            $user      = $userModel
+                ->select('id, name, username, role, is_active, is_superadmin')
+                ->find($userId);
 
             if (! $user || (int) $user['is_active'] !== 1) {
-                $session->destroy();
+                \App\Libraries\TenantManager::clearAuthSession();
                 if ($request->isAJAX()) {
                     return service('response')->setStatusCode(401)->setJSON([
                         'status'  => 'error',
@@ -60,10 +67,12 @@ class RoleFilter implements FilterInterface
             $roleModel   = new RoleModel();
             $permissions = $roleModel->getPermissionsForRole($roleName);
 
-            // Auto-sync is_superadmin on active Landlord/default tenant so existing sessions pick it up immediately
+            // Preserve superadmin flag only if already authenticated as superadmin on Landlord DB (never auto-promote)
             $currentDb  = Database::connect('default')->getDatabase();
             $landlordDb = config(Database::class)->landlord['database'] ?? 'db_barber';
-            $isSuper    = ($currentDb === $landlordDb) && ((int) ($user['is_superadmin'] ?? 0) === 1);
+            $isSuper    = (bool) $session->get('is_superadmin')
+                && ($currentDb === $landlordDb)
+                && ((int) ($user['is_superadmin'] ?? 0) === 1);
 
             $session->set([
                 'name'          => $user['name'],
@@ -86,6 +95,12 @@ class RoleFilter implements FilterInterface
         // SaaS Tenant Control Plane: Superadmin ONLY
         if ($module === 'tenants') {
             if (! (bool) $session->get('is_superadmin')) {
+                if ($request->isAJAX()) {
+                    return service('response')->setStatusCode(403)->setJSON([
+                        'status'  => 'error',
+                        'message' => 'Hanya Superadmin SaaS yang dapat mengakses Manajemen Tenant.',
+                    ]);
+                }
                 return redirect()->to('/admin/dashboard')->with('error', 'Hanya Superadmin SaaS yang dapat mengakses Manajemen Tenant.');
             }
             return null;
@@ -132,9 +147,11 @@ class RoleFilter implements FilterInterface
                 if ($sub === 'attendance') {
                     $allowed = $has('employees', 'attendance_self');
                 } elseif ($sub === 'overtime') {
-                    $allowed = $has('overtime', 'employees', 'attendance_self');
+                    // Strictly separate overtime admin permission from general employees permission
+                    $allowed = $has('overtime', 'attendance_self');
                 } elseif ($sub === 'payroll') {
-                    $allowed = $has('payroll', 'employees', 'attendance_self');
+                    // Strictly separate payroll permission from general employees permission
+                    $allowed = $has('payroll', 'attendance_self');
                 } else {
                     $allowed = $has('employees');
                 }
@@ -169,12 +186,17 @@ class RoleFilter implements FilterInterface
                 break;
 
             case 'reports':
-                if (in_array($sub, ['transactions', 'transaction-detail', 'cancel-transaction'], true)) {
+                if ($sub === 'cancel-transaction') {
+                    // Transaction void is restricted to Admin only (admin short-circuits above)
+                    $allowed = false;
+                } elseif (in_array($sub, ['transactions', 'transaction-detail'], true)) {
                     $allowed = $has('reports_transactions', 'reports_finance');
                 } elseif (in_array($sub, ['profit-loss', 'balance-sheet'], true)) {
                     $allowed = $has('reports_finance');
-                } else {
+                } elseif (in_array($sub, ['expenses', 'stock-opname', 'waste'], true)) {
                     $allowed = $has('reports_inventory', 'reports_finance');
+                } else {
+                    $allowed = false;
                 }
                 break;
 

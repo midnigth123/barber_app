@@ -12,10 +12,7 @@ class AttendanceController extends BaseController
 
     private function isHrAdmin(): bool
     {
-        $role  = strtolower((string) session()->get('role'));
-        $perms = session()->get('permissions');
-
-        return $role === 'admin' || (is_array($perms) && in_array('employees', $perms, true));
+        return $this->hasPermission('employees');
     }
 
     private function calculateLateMinutes(string $shiftStart, ?string $checkIn): int
@@ -61,7 +58,11 @@ class AttendanceController extends BaseController
 
         $ext      = strtolower($m[1]) === 'png' ? 'png' : 'jpg';
         $fileName = date('Ymd_His') . '_emp' . $employeeId . '_' . $suffix . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-        file_put_contents($uploadDir . DIRECTORY_SEPARATOR . $fileName, $binary);
+        $written  = @file_put_contents($uploadDir . DIRECTORY_SEPARATOR . $fileName, $binary);
+        if ($written === false) {
+            log_message('error', 'Failed to write attendance proof photo: ' . $fileName);
+            return null;
+        }
 
         return 'uploads/attendance/' . $fileName;
     }
@@ -113,9 +114,19 @@ class AttendanceController extends BaseController
     public function faceScan()
     {
         $empModel   = new EmployeeModel();
-        $attModel   = new EmployeeAttendanceModel();
         $isHrAdmin  = $this->isHrAdmin();
         $currentUid = (int) session()->get('id');
+
+        // Rate limiting to prevent biometric brute-force / probing
+        $throttler = \Config\Services::throttler();
+        $rateKey   = 'facescan_' . md5($this->request->getIPAddress() . '|' . $currentUid);
+        if ($throttler->check($rateKey, 20, MINUTE) === false) {
+            return $this->response->setStatusCode(429)->setJSON([
+                'status'    => 'error',
+                'message'   => 'Terlalu banyak percobaan scan wajah. Tunggu 1 menit lalu coba lagi.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
 
         $rawDescriptor = (string) ($this->request->getPost('descriptor') ?? '');
         $photoData     = (string) ($this->request->getPost('photo') ?? '');
@@ -133,7 +144,8 @@ class AttendanceController extends BaseController
             ]);
         }
 
-        $probe = [];
+        $probe   = [];
+        $normSq  = 0.0;
         foreach ($decoded as $val) {
             if (! is_numeric($val) || ! is_finite((float) $val)) {
                 return $this->response->setStatusCode(422)->setJSON([
@@ -142,7 +154,19 @@ class AttendanceController extends BaseController
                     'csrf_hash' => csrf_hash(),
                 ]);
             }
-            $probe[] = (float) $val;
+            $f       = (float) $val;
+            $probe[] = $f;
+            $normSq += $f * $f;
+        }
+
+        // Reject degenerate zero or extreme vectors
+        $norm = sqrt($normSq);
+        if ($norm < 0.1 || $norm > 3.0) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'    => 'error',
+                'message'   => 'Vektor biometrik wajah tidak valid. Pastikan pencahayaan cukup dan ulangi scan.',
+                'csrf_hash' => csrf_hash(),
+            ]);
         }
 
         if ($photoData === '') {
@@ -209,7 +233,6 @@ class AttendanceController extends BaseController
                 'message'   => $isHrAdmin
                     ? 'Wajah tidak dikenali / belum terdaftar di Data Pegawai. Pastikan pencahayaan cukup dan wajah menghadap kamera.'
                     : 'Wajah tidak cocok dengan data biometrik akun Anda. Silakan hadapkan wajah langsung ke kamera.',
-                'distance'  => round($bestDistance, 4),
                 'csrf_hash' => csrf_hash(),
             ]);
         }
@@ -217,134 +240,181 @@ class AttendanceController extends BaseController
         $matchScore = round(max(0.0, min(100.0, (1.0 - $bestDistance) * 100.0)), 1);
         $today      = date('Y-m-d');
         $nowTime    = date('H:i:s');
-        $existing   = $attModel->where('employee_id', $bestEmployee['id'])->where('attendance_date', $today)->first();
+        $empId      = (int) $bestEmployee['id'];
 
-        $doCheckIn = ($mode === 'in') || ($mode === 'auto' && (! $existing || empty($existing['check_in'])));
+        // Wrap check-in/out in DB transaction with employee row lock to prevent concurrent double-scan race
+        $db = \Config\Database::connect();
+        $db->transBegin();
+        $savedPhoto = null;
+        try {
+            $db->query('SELECT id FROM employees WHERE id = ? FOR UPDATE', [$empId]);
+            $existing = $db->table('employee_attendances')
+                ->where('employee_id', $empId)
+                ->where('attendance_date', $today)
+                ->get()
+                ->getRowArray();
 
-        if ($doCheckIn) {
-            if ($existing && ! empty($existing['check_in'])) {
+            $doCheckIn = ($mode === 'in') || ($mode === 'auto' && (! $existing || empty($existing['check_in'])));
+
+            if ($doCheckIn) {
+                if ($existing && ! empty($existing['check_in'])) {
+                    $db->transRollback();
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'status'    => 'error',
+                        'message'   => $bestEmployee['name'] . ' sudah melakukan absen masuk hari ini pukul ' . substr((string) $existing['check_in'], 0, 5) . ' WIB.',
+                        'csrf_hash' => csrf_hash(),
+                    ]);
+                }
+
+                $savedPhoto = $this->saveAttendancePhoto($photoData, $empId, 'in');
+                if ($savedPhoto === null) {
+                    $db->transRollback();
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'status'    => 'error',
+                        'message'   => 'Gagal memproses foto bukti kamera. Silakan coba lagi.',
+                        'csrf_hash' => csrf_hash(),
+                    ]);
+                }
+
+                $shiftStart  = (string) ($bestEmployee['shift_start'] ?? '09:00:00');
+                $lateMinutes = $this->calculateLateMinutes($shiftStart, $nowTime);
+                $attStatus   = $lateMinutes > 0 ? 'late' : 'present';
+                $nowFull     = date('Y-m-d H:i:s');
+
+                $payload = [
+                    'employee_id'         => $empId,
+                    'attendance_date'     => $today,
+                    'check_in'            => $nowTime,
+                    'status'              => $attStatus,
+                    'late_minutes'        => $lateMinutes,
+                    'check_in_photo'      => $savedPhoto,
+                    'face_match_score'    => $matchScore,
+                    'verification_method' => 'face_scan',
+                    'notes'               => $lateMinutes > 0
+                        ? 'Scan wajah masuk (terlambat ' . $lateMinutes . ' menit)'
+                        : 'Scan wajah masuk tepat waktu',
+                    'recorded_by'         => $currentUid,
+                    'updated_at'          => $nowFull,
+                ];
+
+                if ($existing) {
+                    $db->table('employee_attendances')->where('id', (int) $existing['id'])->update($payload);
+                } else {
+                    $payload['created_at'] = $nowFull;
+                    $db->table('employee_attendances')->insert($payload);
+                }
+
+                if ($db->transStatus() === false) {
+                    throw new \RuntimeException('DB transaction failed on check-in');
+                }
+                $db->transCommit();
+
+                $this->recordLog(
+                    'Absen masuk scan wajah: ' . $bestEmployee['name'] . ' (' . substr($nowTime, 0, 5) . ', '
+                    . ($lateMinutes > 0 ? 'telat ' . $lateMinutes . ' mnt' : 'tepat waktu') . ', skor ' . $matchScore . '%)'
+                );
+
+                $msg = $lateMinutes > 0
+                    ? 'Absen MASUK ' . $bestEmployee['name'] . ' berhasil (' . substr($nowTime, 0, 5) . ' WIB) — Terlambat ' . $lateMinutes . ' menit.'
+                    : 'Absen MASUK ' . $bestEmployee['name'] . ' berhasil (' . substr($nowTime, 0, 5) . ' WIB) — Tepat Waktu!';
+
+                return $this->response->setJSON([
+                    'status'        => 'ok',
+                    'action'        => 'check_in',
+                    'employee_name' => $bestEmployee['name'],
+                    'position'      => $bestEmployee['position'],
+                    'time'          => substr($nowTime, 0, 5),
+                    'att_status'    => $attStatus,
+                    'late_minutes'  => $lateMinutes,
+                    'match_score'   => $matchScore,
+                    'photo_url'     => base_url($savedPhoto),
+                    'message'       => $msg,
+                    'csrf_hash'     => csrf_hash(),
+                ]);
+            }
+
+            // Check-Out via Face Scan
+            if (! $existing || empty($existing['check_in'])) {
+                $db->transRollback();
                 return $this->response->setStatusCode(422)->setJSON([
                     'status'    => 'error',
-                    'message'   => $bestEmployee['name'] . ' sudah melakukan absen masuk hari ini pukul ' . substr((string) $existing['check_in'], 0, 5) . ' WIB.',
+                    'message'   => $bestEmployee['name'] . ' belum melakukan absen masuk hari ini.',
                     'csrf_hash' => csrf_hash(),
                 ]);
             }
 
-            $savedPhoto = $this->saveAttendancePhoto($photoData, (int) $bestEmployee['id'], 'in');
+            if (! empty($existing['check_out'])) {
+                $db->transRollback();
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status'    => 'error',
+                    'message'   => $bestEmployee['name'] . ' sudah melengkapi absensi hari ini (Masuk ' . substr((string) $existing['check_in'], 0, 5) . ' · Pulang ' . substr((string) $existing['check_out'], 0, 5) . ').',
+                    'csrf_hash' => csrf_hash(),
+                ]);
+            }
+
+            if ($mode === 'auto') {
+                $elapsed = strtotime($today . ' ' . $nowTime) - strtotime($today . ' ' . $existing['check_in']);
+                if ($elapsed >= 0 && $elapsed < 60) {
+                    $db->transRollback();
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'status'    => 'error',
+                        'message'   => $bestEmployee['name'] . ' baru saja absen masuk pukul ' . substr((string) $existing['check_in'], 0, 5) . ' WIB. Pilih mode "Absen Pulang" jika memang ingin langsung pulang.',
+                        'csrf_hash' => csrf_hash(),
+                    ]);
+                }
+            }
+
+            $savedPhoto = $this->saveAttendancePhoto($photoData, $empId, 'out');
             if ($savedPhoto === null) {
+                $db->transRollback();
                 return $this->response->setStatusCode(422)->setJSON([
                     'status'    => 'error',
-                    'message'   => 'Gagal memproses foto bukti kamera. Silakan coba lagi.',
+                    'message'   => 'Gagal memproses foto bukti pulang. Silakan coba lagi.',
                     'csrf_hash' => csrf_hash(),
                 ]);
             }
 
-            $shiftStart  = (string) ($bestEmployee['shift_start'] ?? '09:00:00');
-            $lateMinutes = $this->calculateLateMinutes($shiftStart, $nowTime);
-            $attStatus   = $lateMinutes > 0 ? 'late' : 'present';
+            $db->table('employee_attendances')->where('id', (int) $existing['id'])->update([
+                'check_out'       => $nowTime,
+                'check_out_photo' => $savedPhoto,
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ]);
 
-            $payload = [
-                'employee_id'         => (int) $bestEmployee['id'],
-                'attendance_date'     => $today,
-                'check_in'            => $nowTime,
-                'status'              => $attStatus,
-                'late_minutes'        => $lateMinutes,
-                'check_in_photo'      => $savedPhoto,
-                'face_match_score'    => $matchScore,
-                'verification_method' => 'face_scan',
-                'notes'               => $lateMinutes > 0
-                    ? 'Scan wajah masuk (terlambat ' . $lateMinutes . ' menit)'
-                    : 'Scan wajah masuk tepat waktu',
-                'recorded_by'         => $currentUid,
-            ];
-
-            if ($existing) {
-                $attModel->update($existing['id'], $payload);
-            } else {
-                $attModel->insert($payload);
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('DB transaction failed on check-out');
             }
+            $db->transCommit();
 
-            $this->recordLog(
-                'Absen masuk scan wajah: ' . $bestEmployee['name'] . ' (' . substr($nowTime, 0, 5) . ', '
-                . ($lateMinutes > 0 ? 'telat ' . $lateMinutes . ' mnt' : 'tepat waktu') . ', skor ' . $matchScore . '%)'
-            );
-
-            $msg = $lateMinutes > 0
-                ? 'Absen MASUK ' . $bestEmployee['name'] . ' berhasil (' . substr($nowTime, 0, 5) . ' WIB) — Terlambat ' . $lateMinutes . ' menit.'
-                : 'Absen MASUK ' . $bestEmployee['name'] . ' berhasil (' . substr($nowTime, 0, 5) . ' WIB) — Tepat Waktu!';
+            $this->recordLog('Absen pulang scan wajah: ' . $bestEmployee['name'] . ' (' . substr($nowTime, 0, 5) . ', skor ' . $matchScore . '%)');
 
             return $this->response->setJSON([
                 'status'        => 'ok',
-                'action'        => 'check_in',
+                'action'        => 'check_out',
                 'employee_name' => $bestEmployee['name'],
                 'position'      => $bestEmployee['position'],
                 'time'          => substr($nowTime, 0, 5),
-                'att_status'    => $attStatus,
-                'late_minutes'  => $lateMinutes,
+                'att_status'    => $existing['status'],
+                'late_minutes'  => (int) $existing['late_minutes'],
                 'match_score'   => $matchScore,
                 'photo_url'     => base_url($savedPhoto),
-                'message'       => $msg,
+                'message'       => 'Absen PULANG ' . $bestEmployee['name'] . ' berhasil tercatat pukul ' . substr($nowTime, 0, 5) . ' WIB!',
                 'csrf_hash'     => csrf_hash(),
             ]);
-        }
-
-        // Check-Out via Face Scan
-        if (! $existing || empty($existing['check_in'])) {
-            return $this->response->setStatusCode(422)->setJSON([
-                'status'    => 'error',
-                'message'   => $bestEmployee['name'] . ' belum melakukan absen masuk hari ini.',
-                'csrf_hash' => csrf_hash(),
-            ]);
-        }
-
-        if (! empty($existing['check_out'])) {
-            return $this->response->setStatusCode(422)->setJSON([
-                'status'    => 'error',
-                'message'   => $bestEmployee['name'] . ' sudah melengkapi absensi hari ini (Masuk ' . substr((string) $existing['check_in'], 0, 5) . ' · Pulang ' . substr((string) $existing['check_out'], 0, 5) . ').',
-                'csrf_hash' => csrf_hash(),
-            ]);
-        }
-
-        if ($mode === 'auto') {
-            $elapsed = strtotime($today . ' ' . $nowTime) - strtotime($today . ' ' . $existing['check_in']);
-            if ($elapsed >= 0 && $elapsed < 60) {
-                return $this->response->setStatusCode(422)->setJSON([
-                    'status'    => 'error',
-                    'message'   => $bestEmployee['name'] . ' baru saja absen masuk pukul ' . substr((string) $existing['check_in'], 0, 5) . ' WIB. Pilih mode "Absen Pulang" jika memang ingin langsung pulang.',
-                    'csrf_hash' => csrf_hash(),
-                ]);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            if ($savedPhoto !== null) {
+                $abs = FCPATH . ltrim($savedPhoto, '/');
+                if (is_file($abs)) {
+                    @unlink($abs);
+                }
             }
-        }
-
-        $savedPhoto = $this->saveAttendancePhoto($photoData, (int) $bestEmployee['id'], 'out');
-        if ($savedPhoto === null) {
-            return $this->response->setStatusCode(422)->setJSON([
+            log_message('error', 'Face scan error: ' . $e->getMessage());
+            return $this->response->setStatusCode(500)->setJSON([
                 'status'    => 'error',
-                'message'   => 'Gagal memproses foto bukti pulang. Silakan coba lagi.',
+                'message'   => 'Gagal menyimpan absensi scan wajah. Silakan coba lagi.',
                 'csrf_hash' => csrf_hash(),
             ]);
         }
-
-        $attModel->update($existing['id'], [
-            'check_out'       => $nowTime,
-            'check_out_photo' => $savedPhoto,
-        ]);
-
-        $this->recordLog('Absen pulang scan wajah: ' . $bestEmployee['name'] . ' (' . substr($nowTime, 0, 5) . ', skor ' . $matchScore . '%)');
-
-        return $this->response->setJSON([
-            'status'        => 'ok',
-            'action'        => 'check_out',
-            'employee_name' => $bestEmployee['name'],
-            'position'      => $bestEmployee['position'],
-            'time'          => substr($nowTime, 0, 5),
-            'att_status'    => $existing['status'],
-            'late_minutes'  => (int) $existing['late_minutes'],
-            'match_score'   => $matchScore,
-            'photo_url'     => base_url($savedPhoto),
-            'message'       => 'Absen PULANG ' . $bestEmployee['name'] . ' berhasil tercatat pukul ' . substr($nowTime, 0, 5) . ' WIB!',
-            'csrf_hash'     => csrf_hash(),
-        ]);
     }
 
     private function buildReportRows(string $startDate, string $endDate, ?int $employeeId = null, bool $lateOnly = false): array
@@ -408,10 +478,17 @@ class AttendanceController extends BaseController
 
     public function report()
     {
+        if (! $this->isHrAdmin()) {
+            return redirect()->to('/admin/employees/attendance')->with('error', 'Akses ditolak: hanya Admin/HR yang dapat melihat rekap keterlambatan.');
+        }
+
         $db         = \Config\Database::connect();
         $empModel   = new EmployeeModel();
         $startDate  = $this->sanitizeDate($this->request->getGet('start_date')) ?? date('Y-m-01');
         $endDate    = $this->sanitizeDate($this->request->getGet('end_date')) ?? date('Y-m-d');
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
         $employeeId = (int) ($this->request->getGet('employee_id') ?? 0);
         $lateOnly   = ($this->request->getGet('late_only') === '1');
 
@@ -470,8 +547,15 @@ class AttendanceController extends BaseController
 
     public function exportCsv()
     {
+        if (! $this->isHrAdmin()) {
+            return redirect()->to('/admin/employees/attendance')->with('error', 'Akses ditolak.');
+        }
+
         $startDate  = $this->sanitizeDate($this->request->getGet('start_date')) ?? date('Y-m-01');
         $endDate    = $this->sanitizeDate($this->request->getGet('end_date')) ?? date('Y-m-d');
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
         $employeeId = (int) ($this->request->getGet('employee_id') ?? 0);
         $lateOnly   = ($this->request->getGet('late_only') === '1');
         $rows       = $this->buildReportRows($startDate, $endDate, $employeeId > 0 ? $employeeId : null, $lateOnly);

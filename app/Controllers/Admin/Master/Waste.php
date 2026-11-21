@@ -19,21 +19,17 @@ class Waste extends BaseController
             ->get()
             ->getResultArray();
 
-        // Only active batches with remaining stock for new waste, plus batches referenced by existing wastes for edit modal
-        $batches = $db->table('product_batches pb')
-            ->select('pb.id as batch_id, pb.batch_number, pb.qty_remaining, pb.expired_date, p.product_name, p.id as product_id')
-            ->join('products p', 'p.id = pb.product_id', 'inner')
-            ->where('pb.qty_remaining >', 0)
-            ->orderBy('pb.expired_date', 'ASC')
-            ->get()
-            ->getResultArray();
-
+        // Single query for all batches in true FEFO order; derive non-zero batches in PHP (eliminates duplicate query)
         $allBatches = $db->table('product_batches pb')
             ->select('pb.id as batch_id, pb.batch_number, pb.qty_remaining, pb.expired_date, p.product_name, p.id as product_id')
             ->join('products p', 'p.id = pb.product_id', 'inner')
+            ->orderBy('pb.expired_date IS NULL', 'ASC', false)
             ->orderBy('pb.expired_date', 'ASC')
+            ->orderBy('pb.id', 'ASC')
             ->get()
             ->getResultArray();
+
+        $batches = array_values(array_filter($allBatches, static fn ($b) => (int) $b['qty_remaining'] > 0));
 
         return view('admin/products/waste', [
             'title'      => 'Manajemen Waste Produk',
@@ -77,7 +73,9 @@ class Waste extends BaseController
             }
 
             $productId = (int) $batch['product_id'];
-            $wasteCode = 'WST-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+            // Lock parent product row before summing/updating stock
+            $db->query('SELECT id FROM products WHERE id = ? FOR UPDATE', [$productId]);
+            $wasteCode = 'WST-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
             $now       = date('Y-m-d H:i:s');
 
             $db->table('product_wastes')->insert([
@@ -199,17 +197,57 @@ class Waste extends BaseController
             ]);
 
             $productIds = array_unique([(int) $oldWaste['product_id'], (int) $newBatch['product_id']]);
+            sort($productIds);
+            $productBalances = [];
             foreach ($productIds as $prodId) {
+                $db->query('SELECT id FROM products WHERE id = ? FOR UPDATE', [$prodId]);
                 $sumRow = $db->table('product_batches')
                     ->selectSum('qty_remaining', 'total_stock')
                     ->where('product_id', $prodId)
                     ->get()
                     ->getRowArray();
 
+                $bal                      = (int) ($sumRow['total_stock'] ?? 0);
+                $productBalances[$prodId] = $bal;
+
                 $db->table('products')->where('id', $prodId)->update([
-                    'stock'      => (int) ($sumRow['total_stock'] ?? 0),
+                    'stock'      => $bal,
                     'updated_at' => $now,
                 ]);
+            }
+
+            // Record stock_movements for both reverted old waste & newly applied waste so Kartu Stok stays in sync
+            $oldProdId = (int) $oldWaste['product_id'];
+            $newProdId = (int) $newBatch['product_id'];
+            $oldQty    = (int) $oldWaste['qty_waste'];
+            if ($oldBatch && ($oldBatch['id'] != $newBatchId || $oldQty !== $newQtyWaste)) {
+                $balanceAfterRevert = ($oldProdId === $newProdId)
+                    ? ($productBalances[$oldProdId] + $newQtyWaste)
+                    : $productBalances[$oldProdId];
+                StockMovementModel::logMovement(
+                    $db,
+                    $oldProdId,
+                    (int) $oldBatch['id'],
+                    'in',
+                    'waste_revert',
+                    $oldWaste['waste_code'],
+                    $oldQty,
+                    $balanceAfterRevert,
+                    (float) ($oldBatch['unit_cost'] ?? 0),
+                    'Penyesuaian ubah Waste (pengembalian batch lama)'
+                );
+                StockMovementModel::logMovement(
+                    $db,
+                    $newProdId,
+                    $newBatchId,
+                    'out',
+                    'waste',
+                    $oldWaste['waste_code'],
+                    $newQtyWaste,
+                    $productBalances[$newProdId],
+                    (float) ($newBatch['unit_cost'] ?? 0),
+                    'Penyesuaian ubah Waste (' . $reason . ')'
+                );
             }
 
             if ($db->transStatus() === false) {

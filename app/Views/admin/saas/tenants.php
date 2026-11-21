@@ -152,7 +152,8 @@
                                 </button>
 
                                 <?php if ((int) $t['is_default'] !== 1): ?>
-                                <form action="<?= base_url('admin/tenants/delete/' . (int) $t['id']) ?>" method="post" class="d-inline" onsubmit="return confirm('Hapus tenant <?= esc($t['name']) ?> beserta database <?= esc($t['db_name']) ?> secara permanen?')">
+                                <form action="<?= base_url('admin/tenants/delete/' . (int) $t['id']) ?>" method="post" class="d-inline js-delete-tenant-form"
+                                      data-name="<?= esc($t['name']) ?>" data-db="<?= esc($t['db_name']) ?>">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="drop_db" value="1">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Tenant & Drop Database">
@@ -371,6 +372,15 @@
             document.getElementById('edTntMaxProds').value = this.dataset.maxProducts;
             document.getElementById('edTntSubEnd').value = this.dataset.subEnd;
             bootstrap.Modal.getOrCreateInstance(document.getElementById('editTenantModal')).show();
+        });
+    });
+
+    document.querySelectorAll('.js-delete-tenant-form').forEach(form => {
+        form.addEventListener('submit', function (e) {
+            const msg = `Hapus tenant "${this.dataset.name || ''}" beserta database "${this.dataset.db || ''}" secara permanen?`;
+            if (!window.confirm(msg)) {
+                e.preventDefault();
+            }
         });
     });
 </script>

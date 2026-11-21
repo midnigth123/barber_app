@@ -62,37 +62,58 @@ class ShiftController extends BaseController
 
     public function open()
     {
-        $shiftModel  = new CashierShiftModel();
-        $userId      = (int) session()->get('id');
-        $alreadyOpen = $shiftModel->where('user_id', $userId)->where('status', 'open')->first();
-
-        $redirectTo  = trim((string) ($this->request->getPost('redirect_to') ?? ''));
-        $queueId     = (int) ($this->request->getPost('queue_id') ?? 0);
-
-        if ($alreadyOpen) {
-            $target = ($redirectTo === 'shifts') ? '/admin/shifts' : ('/admin/pos' . ($queueId > 0 ? '?queue_id=' . $queueId : ''));
-            return redirect()->to($target)->with('error', 'Anda masih memiliki shift kasir aktif (' . $alreadyOpen['shift_code'] . '). Tutup shift terlebih dahulu.');
-        }
+        $db         = \Config\Database::connect();
+        $userId     = (int) session()->get('id');
+        $redirectTo = trim((string) ($this->request->getPost('redirect_to') ?? ''));
+        $queueId    = (int) ($this->request->getPost('queue_id') ?? 0);
+        $target     = ($redirectTo === 'shifts') ? '/admin/shifts' : ('/admin/pos' . ($queueId > 0 ? '?queue_id=' . $queueId : ''));
 
         $openingCash = max(0, $this->parseAmountInput($this->request->getPost('opening_cash') ?? 0));
         $notes       = trim((string) ($this->request->getPost('notes') ?? ''));
-        $code        = 'SHF-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
 
-        $shiftModel->insert([
-            'shift_code'    => $code,
-            'user_id'       => $userId,
-            'opened_at'     => date('Y-m-d H:i:s'),
-            'opening_cash'  => $openingCash,
-            'expected_cash' => $openingCash,
-            'status'        => 'open',
-            'notes'         => $notes ?: null,
-        ]);
+        $db->transBegin();
+        try {
+            // Lock user row to prevent concurrent double shift creation
+            $db->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$userId]);
+            $alreadyOpen = $db->table('cashier_shifts')
+                ->where('user_id', $userId)
+                ->where('status', 'open')
+                ->get()
+                ->getRowArray();
 
-        $this->recordLog('Membuka shift kasir ' . $code . ' (Modal awal: Rp ' . number_format($openingCash, 0, ',', '.') . ')');
+            if ($alreadyOpen) {
+                $db->transRollback();
+                return redirect()->to($target)->with('error', 'Anda masih memiliki shift kasir aktif (' . $alreadyOpen['shift_code'] . '). Tutup shift terlebih dahulu.');
+            }
 
-        $target = ($redirectTo === 'shifts') ? '/admin/shifts' : ('/admin/pos' . ($queueId > 0 ? '?queue_id=' . $queueId : ''));
+            $code = 'SHF-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
+            $now  = date('Y-m-d H:i:s');
+            $db->table('cashier_shifts')->insert([
+                'shift_code'    => $code,
+                'user_id'       => $userId,
+                'opened_at'     => $now,
+                'opening_cash'  => $openingCash,
+                'expected_cash' => $openingCash,
+                'status'        => 'open',
+                'notes'         => $notes ?: null,
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ]);
 
-        return redirect()->to($target)->with('success', 'Shift kasir ' . $code . ' dibuka (Modal awal: Rp ' . number_format($openingCash, 0, ',', '.') . '). Selamat bertugas!');
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->to($target)->with('error', 'Gagal membuka shift kasir.');
+            }
+
+            $db->transCommit();
+            $this->recordLog('Membuka shift kasir ' . $code . ' (Modal awal: Rp ' . number_format($openingCash, 0, ',', '.') . ')');
+
+            return redirect()->to($target)->with('success', 'Shift kasir ' . $code . ' dibuka (Modal awal: Rp ' . number_format($openingCash, 0, ',', '.') . '). Selamat bertugas!');
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Open shift error: ' . $e->getMessage());
+            return redirect()->to($target)->with('error', 'Terjadi kesalahan saat membuka shift kasir.');
+        }
     }
 
     public function close($id)
@@ -118,7 +139,12 @@ class ShiftController extends BaseController
                 return redirect()->to('/admin/shifts')->with('error', 'Anda hanya dapat menutup shift Anda sendiri.');
             }
 
-            $actualCash = max(0, $this->parseAmountInput($this->request->getPost('actual_cash') ?? 0));
+            $rawActualCash = trim((string) ($this->request->getPost('actual_cash') ?? ''));
+            if ($rawActualCash === '' || ! is_numeric(str_replace(['.', ',', ' '], '', $rawActualCash))) {
+                $db->transRollback();
+                return redirect()->back()->with('error', 'Jumlah uang tunai fisik di laci wajib diisi dengan angka yang valid.');
+            }
+            $actualCash = max(0, $this->parseAmountInput($rawActualCash));
             $notes      = trim((string) ($this->request->getPost('notes') ?? ''));
 
             $row = $db->table('transactions')
@@ -168,7 +194,7 @@ class ShiftController extends BaseController
 
             if ($andLogout) {
                 $this->recordLog('Logout setelah tutup kasir (' . session()->get('username') . ')');
-                session()->destroy();
+                \App\Libraries\TenantManager::clearAuthSession();
                 return redirect()->to('/login')->with('success', $summaryMsg . ' Anda telah berhasil logout.');
             }
 

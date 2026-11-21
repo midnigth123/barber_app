@@ -26,9 +26,23 @@ class StockOpname extends BaseController
 
     public function start()
     {
-        $db         = \Config\Database::connect();
+        $db = \Config\Database::connect();
+
+        // Prevent creating multiple concurrent open opname sessions
+        $inProgress = $db->table('stock_opnames')
+            ->select('id, opname_code')
+            ->where('status', 'progress')
+            ->orderBy('id', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        if ($inProgress) {
+            return redirect()->to('/admin/products/stock-opname/process/' . (int) $inProgress['id'])
+                ->with('error', 'Masih ada sesi stok opname berjalan (' . $inProgress['opname_code'] . '). Selesaikan sesi ini terlebih dahulu.');
+        }
+
         $today      = date('Ymd');
-        $opnameCode = 'OPN-' . $today . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $opnameCode = 'OPN-' . $today . '-' . strtoupper(bin2hex(random_bytes(4)));
         $now        = date('Y-m-d H:i:s');
 
         $db->table('stock_opnames')->insert([
@@ -68,11 +82,20 @@ class StockOpname extends BaseController
             ->get()
             ->getResultArray();
 
-        $allBatches = $db->table('product_batches')
-            ->orderBy('expired_date', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->get()
-            ->getResultArray();
+        // Only load non-empty batches of active products in true FEFO order (prevents max_input_vars truncation)
+        $activeProductIds = array_map(static fn ($p) => (int) $p['product_id'], $products);
+        $allBatches       = [];
+        if ($activeProductIds !== []) {
+            $allBatches = $db->table('product_batches')
+                ->select('id, product_id, batch_number, qty_remaining, expired_date')
+                ->whereIn('product_id', $activeProductIds)
+                ->where('qty_remaining >', 0)
+                ->orderBy('expired_date IS NULL', 'ASC', false)
+                ->orderBy('expired_date', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
 
         $batchesByProduct = [];
         foreach ($allBatches as $batch) {
@@ -118,16 +141,19 @@ class StockOpname extends BaseController
             $movementQueue      = [];
             $now                = date('Y-m-d H:i:s');
 
+            // Sort batch IDs ascending to guarantee canonical lock order and prevent deadlocks
+            ksort($opnameData, SORT_NUMERIC);
+
             foreach ($opnameData as $batchId => $data) {
                 $batchId = (int) $batchId;
                 if (! isset($data['physical_stock']) || $data['physical_stock'] === '') {
                     continue;
                 }
-                $physicalStock = (int) $data['physical_stock'];
-                if ($physicalStock < 0) {
+                if (! is_numeric($data['physical_stock']) || (int) $data['physical_stock'] < 0) {
                     $db->transRollback();
-                    return redirect()->back()->with('error', 'Stok fisik tidak boleh bernilai negatif.');
+                    return redirect()->back()->with('error', 'Stok fisik harus berupa angka bulat non-negatif.');
                 }
+                $physicalStock = (int) $data['physical_stock'];
 
                 $batch = $db->query('SELECT * FROM product_batches WHERE id = ? FOR UPDATE', [$batchId])->getRowArray();
                 if (! $batch) {
@@ -158,35 +184,46 @@ class StockOpname extends BaseController
                     $db->table('stock_opname_details')->insert($detailPayload);
                 }
 
-                $db->table('product_batches')->where('id', $batchId)->update([
-                    'qty_remaining' => $physicalStock,
-                    'updated_at'    => $now,
-                ]);
-
-                $affectedProductIds[$productId] = true;
+                // Only update batch & product stock when there is an actual difference
                 if ($difference !== 0) {
+                    $db->table('product_batches')->where('id', $batchId)->update([
+                        'qty_remaining' => $physicalStock,
+                        'updated_at'    => $now,
+                    ]);
+
+                    $affectedProductIds[$productId] = true;
                     $movementQueue[] = [
                         'product_id' => $productId,
                         'batch_id'   => $batchId,
                         'type'       => $difference > 0 ? 'in' : 'out',
                         'qty'        => abs($difference),
+                        'delta'      => $difference,
                         'unit_cost'  => (float) ($batch['unit_cost'] ?? 0),
                         'batch_no'   => $batch['batch_number'],
                     ];
                 }
             }
 
-            // Recompute product stock once per affected product (no redundant SUM inside batch loop)
-            $productBalances = [];
-            foreach (array_keys($affectedProductIds) as $productId) {
+            // Lock affected products in canonical ID order and recompute stock once per product
+            $sortedProdIds = array_keys($affectedProductIds);
+            sort($sortedProdIds);
+            $productFinalBalances = [];
+            $productDeltaTotals   = [];
+            foreach ($movementQueue as $mv) {
+                $pid = $mv['product_id'];
+                $productDeltaTotals[$pid] = ($productDeltaTotals[$pid] ?? 0) + $mv['delta'];
+            }
+
+            foreach ($sortedProdIds as $productId) {
+                $db->query('SELECT id FROM products WHERE id = ? FOR UPDATE', [$productId]);
                 $sumRow = $db->table('product_batches')
                     ->selectSum('qty_remaining', 'total_stock')
                     ->where('product_id', $productId)
                     ->get()
                     ->getRowArray();
 
-                $bal                         = (int) ($sumRow['total_stock'] ?? 0);
-                $productBalances[$productId] = $bal;
+                $bal                              = (int) ($sumRow['total_stock'] ?? 0);
+                $productFinalBalances[$productId] = $bal;
 
                 $db->table('products')->where('id', $productId)->update([
                     'stock'      => $bal,
@@ -194,16 +231,23 @@ class StockOpname extends BaseController
                 ]);
             }
 
+            // Compute progressive running balance per movement for multi-batch adjustments
+            $runningBalances = [];
+            foreach ($sortedProdIds as $pid) {
+                $runningBalances[$pid] = ($productFinalBalances[$pid] ?? 0) - ($productDeltaTotals[$pid] ?? 0);
+            }
             foreach ($movementQueue as $mv) {
+                $pid = $mv['product_id'];
+                $runningBalances[$pid] = max(0, ($runningBalances[$pid] ?? 0) + $mv['delta']);
                 StockMovementModel::logMovement(
                     $db,
-                    $mv['product_id'],
+                    $pid,
                     $mv['batch_id'],
                     $mv['type'],
                     'stock_opname',
                     $sessionRow['opname_code'],
                     $mv['qty'],
-                    $productBalances[$mv['product_id']] ?? 0,
+                    $runningBalances[$pid],
                     $mv['unit_cost'],
                     'Penyesuaian Stok Opname (Batch ' . $mv['batch_no'] . ')'
                 );

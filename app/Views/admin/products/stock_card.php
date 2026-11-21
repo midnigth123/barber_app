@@ -2,8 +2,7 @@
 
 <?= $this->section('content') ?>
 <?php
-$shopName = $setting['shop_name'] ?? 'Barber App';
-$qs       = http_build_query(array_filter([
+$qs = http_build_query(array_filter([
     'product_id' => $product_id ?? '',
     'source'     => $source_filter ?? '',
     'start_date' => $start_date ?? '',

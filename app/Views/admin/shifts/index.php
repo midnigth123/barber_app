@@ -122,36 +122,6 @@
     </div>
 </div>
 
-<!-- MODAL BUKA SHIFT -->
-<div class="modal fade" id="openShiftModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 pb-0">
-                <h6 class="modal-title fw-bold">Buka Shift Kasir</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form action="<?= base_url('admin/shifts/open') ?>" method="post">
-                <?= csrf_field() ?>
-                <input type="hidden" name="redirect_to" value="shifts">
-                <div class="modal-body pt-3">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Modal Awal Laci Kasir (Rp) *</label>
-                        <input type="number" name="opening_cash" class="form-control" min="0" step="1000" value="200000" required>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold">Catatan (Opsional)</label>
-                        <input type="text" name="notes" class="form-control" placeholder="Shift Pagi / Sore">
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-dark-gold btn-sm">Buka Shift</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <?php if (! empty($active_shift)): ?>
 <!-- MODAL TUTUP SHIFT -->
 <div class="modal fade" id="closeShiftModal" tabindex="-1" aria-hidden="true">

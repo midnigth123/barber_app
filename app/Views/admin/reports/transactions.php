@@ -147,11 +147,13 @@ $exportQuery = http_build_query(array_filter([
                                     <a href="<?= base_url('admin/pos/receipt/' . (int) $trx['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Cetak Struk">
                                         <i class="bi bi-printer"></i>
                                     </a>
+                                    <?php if (strtolower((string) session()->get('role')) === 'admin'): ?>
                                     <button type="button" class="btn btn-sm btn-outline-danger btn-trx-cancel"
                                         data-id="<?= (int) $trx['id'] ?>"
                                         data-invoice="<?= esc($trx['invoice_code']) ?>">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             </td>
                         </tr>

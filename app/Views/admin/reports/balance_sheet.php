@@ -37,7 +37,7 @@ $balanced = abs((float) ($total_assets ?? 0) - (float) ($total_pasiva ?? 0)) < 0
                         <div class="d-flex justify-content-between py-2 border-bottom">
                             <div>
                                 <div class="fw-semibold">Kas & Setara Kas</div>
-                                <small class="text-muted">Inflow POS − Pengeluaran − Restock − Pencairan Komisi</small>
+                                <small class="text-muted">Inflow POS − Pengeluaran − Restock − Pencairan Komisi − Payroll Dibayar</small>
                             </div>
                             <div class="fw-bold <?= (float) $cash_on_hand < 0 ? 'text-danger' : 'text-dark' ?>">
                                 Rp <?= number_format((float) ($cash_on_hand ?? 0), 0, ',', '.') ?>

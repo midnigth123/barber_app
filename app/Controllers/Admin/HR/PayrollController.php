@@ -11,15 +11,17 @@ class PayrollController extends BaseController
 {
     private function isHrAdmin(): bool
     {
-        $role  = strtolower((string) session()->get('role'));
-        $perms = session()->get('permissions');
-        return $role === 'admin' || (is_array($perms) && (in_array('payroll', $perms, true) || in_array('employees', $perms, true)));
+        // Strictly require 'payroll' permission (admin always passes via hasPermission)
+        return $this->hasPermission('payroll');
     }
 
     private function sanitizeMonth(?string $month): string
     {
         $month = trim((string) ($month ?? ''));
-        return preg_match('/^\d{4}-\d{2}$/', $month) ? $month : date('Y-m');
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month)) {
+            return $month;
+        }
+        return date('Y-m');
     }
 
     public function index()
@@ -53,7 +55,9 @@ class PayrollController extends BaseController
             }
         }
 
-        $employees = $isHrAdmin ? $empModel->where('is_active', 1)->orderBy('name', 'ASC')->findAll() : [];
+        $employees = $isHrAdmin
+            ? $empModel->select('id, name, position')->where('is_active', 1)->orderBy('name', 'ASC')->findAll()
+            : [];
 
         return view('admin/employees/payroll', [
             'title'       => 'Penggajian & Slip Gaji (Payroll)',
@@ -84,106 +88,189 @@ class PayrollController extends BaseController
         $periodStart = $month . '-01';
         $periodEnd   = date('Y-m-t', strtotime($periodStart));
 
+        $empCols = 'id, user_id, employee_code, name, position, base_salary, allowance, late_penalty_per_day, absent_penalty_per_day, overtime_rate_per_hour, is_active';
         $targetEmployees = $employeeId
-            ? array_filter([$empModel->find($employeeId)])
-            : $empModel->where('is_active', 1)->findAll();
+            ? array_filter([$empModel->select($empCols)->where('is_active', 1)->find($employeeId)])
+            : $empModel->select($empCols)->where('is_active', 1)->findAll();
 
         if ($targetEmployees === []) {
             return redirect()->to('/admin/employees/payroll?month=' . urlencode($month))
                 ->with('error', 'Belum ada data pegawai aktif untuk digenerate.');
         }
 
-        $generated = 0;
-        $skipped   = 0;
+        $empIds  = array_map(static fn ($e) => (int) $e['id'], $targetEmployees);
+        $userIds = array_values(array_filter(array_map(static fn ($e) => ! empty($e['user_id']) ? (int) $e['user_id'] : null, $targetEmployees)));
 
-        foreach ($targetEmployees as $emp) {
-            $eid      = (int) $emp['id'];
-            $existing = $payrollModel->where('employee_id', $eid)->where('period_month', $month)->first();
-            if ($existing && $existing['status'] === 'paid') {
-                $skipped++;
-                continue;
-            }
-
-            // 1. Attendance counts in period
-            $attRow = $db->table('employee_attendances')
-                ->select("
-                    SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END) as present_days,
-                    SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_days,
-                    SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_days
-                ", false)
-                ->where('employee_id', $eid)
+        // Pre-aggregate attendance, overtime, earned commissions, and already-paid payouts in bulk (eliminates 5N queries)
+        $attMap = [];
+        foreach (
+            $db->table('employee_attendances')
+                ->select("employee_id, SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END) as present_days, SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_days, SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_days", false)
+                ->whereIn('employee_id', $empIds)
                 ->where('attendance_date >=', $periodStart)
                 ->where('attendance_date <=', $periodEnd)
+                ->groupBy('employee_id')
                 ->get()
-                ->getRowArray();
+                ->getResultArray() as $r
+        ) {
+            $attMap[(int) $r['employee_id']] = $r;
+        }
 
-            $presentDays = (int) ($attRow['present_days'] ?? 0);
-            $lateDays    = (int) ($attRow['late_days'] ?? 0);
-            $absentDays  = (int) ($attRow['absent_days'] ?? 0);
-
-            // 2. Approved overtime pay in period
-            $otRow = $db->table('employee_overtimes')
-                ->select('COALESCE(SUM(total_pay), 0) as ot_total')
-                ->where('employee_id', $eid)
+        $otMap = [];
+        foreach (
+            $db->table('employee_overtimes')
+                ->select('employee_id, COALESCE(SUM(total_pay), 0) as ot_total', false)
+                ->whereIn('employee_id', $empIds)
                 ->where('status', 'approved')
                 ->where('overtime_date >=', $periodStart)
                 ->where('overtime_date <=', $periodEnd)
+                ->groupBy('employee_id')
                 ->get()
-                ->getRowArray();
-            $overtimeAmount = (float) ($otRow['ot_total'] ?? 0);
+                ->getResultArray() as $r
+        ) {
+            $otMap[(int) $r['employee_id']] = (float) ($r['ot_total'] ?? 0);
+        }
 
-            // 3. Earned barber commission in period (if linked to a user_id)
-            $commissionAmount = 0.0;
-            if (! empty($emp['user_id'])) {
-                $commRow = $db->table('transaction_details td')
-                    ->select('COALESCE(SUM(td.commission_earned), 0) as comm_total')
+        // Prevent commission double-counting: cap monthly commission by barber's remaining unpaid lifetime balance
+        $periodCommMap = [];
+        $lifeEarnedMap = [];
+        $lifePaidMap   = [];
+        if ($userIds !== []) {
+            foreach (
+                $db->table('transaction_details td')
+                    ->select('td.barber_id, COALESCE(SUM(td.commission_earned), 0) as comm_total', false)
                     ->join('transactions t', 't.id = td.transaction_id', 'inner')
-                    ->where('td.barber_id', (int) $emp['user_id'])
+                    ->whereIn('td.barber_id', $userIds)
                     ->where('td.item_type', 'service')
                     ->where('td.is_active', 1)
                     ->where('t.status !=', 'cancelled')
                     ->where('t.is_active', 1)
                     ->where('t.created_at >=', $periodStart . ' 00:00:00')
                     ->where('t.created_at <=', $periodEnd . ' 23:59:59')
+                    ->groupBy('td.barber_id')
                     ->get()
-                    ->getRowArray();
-                $commissionAmount = (float) ($commRow['comm_total'] ?? 0);
+                    ->getResultArray() as $r
+            ) {
+                $periodCommMap[(int) $r['barber_id']] = (float) ($r['comm_total'] ?? 0);
             }
 
-            $baseSalary  = (float) $emp['base_salary'];
-            $allowance   = (float) $emp['allowance'];
-            $deduction   = ($lateDays * (float) $emp['late_penalty_per_day']) + ($absentDays * (float) $emp['absent_penalty_per_day']);
-            $bonus       = $employeeId ? $bonusInput : 0.0;
-            $netSalary   = max(0, round($baseSalary + $allowance + $commissionAmount + $overtimeAmount + $bonus - $deduction, 2));
-
-            $payload = [
-                'employee_id'       => $eid,
-                'period_month'      => $month,
-                'period_start'      => $periodStart,
-                'period_end'        => $periodEnd,
-                'present_days'      => $presentDays,
-                'late_days'         => $lateDays,
-                'absent_days'       => $absentDays,
-                'base_salary'       => $baseSalary,
-                'allowance'         => $allowance,
-                'commission_amount' => $commissionAmount,
-                'overtime_amount'   => $overtimeAmount,
-                'bonus_amount'      => $bonus,
-                'deduction_amount'  => $deduction,
-                'net_salary'        => $netSalary,
-                'status'            => 'draft',
-                'notes'             => $notes ?: null,
-                'created_by'        => session()->get('id'),
-            ];
-
-            if ($existing) {
-                $payrollModel->update($existing['id'], $payload);
-            } else {
-                $payload['payroll_code'] = 'PRL-' . str_replace('-', '', $month) . '-' . strtoupper(bin2hex(random_bytes(2)));
-                $payrollModel->insert($payload);
+            foreach (
+                $db->table('transaction_details td')
+                    ->select('td.barber_id, COALESCE(SUM(td.commission_earned), 0) as total_earned', false)
+                    ->join('transactions t', 't.id = td.transaction_id', 'inner')
+                    ->whereIn('td.barber_id', $userIds)
+                    ->where('td.item_type', 'service')
+                    ->where('td.is_active', 1)
+                    ->where('t.status !=', 'cancelled')
+                    ->where('t.is_active', 1)
+                    ->groupBy('td.barber_id')
+                    ->get()
+                    ->getResultArray() as $r
+            ) {
+                $lifeEarnedMap[(int) $r['barber_id']] = (float) ($r['total_earned'] ?? 0);
             }
 
-            $generated++;
+            foreach (
+                $db->table('barber_commission_payouts')
+                    ->select('barber_id, COALESCE(SUM(total_commission), 0) as total_paid', false)
+                    ->whereIn('barber_id', $userIds)
+                    ->groupBy('barber_id')
+                    ->get()
+                    ->getResultArray() as $r
+            ) {
+                $lifePaidMap[(int) $r['barber_id']] = (float) ($r['total_paid'] ?? 0);
+            }
+        }
+
+        $generated = 0;
+        $skipped   = 0;
+        $now       = date('Y-m-d H:i:s');
+
+        $db->transBegin();
+        try {
+            foreach ($targetEmployees as $emp) {
+                $eid = (int) $emp['id'];
+
+                // Lock existing period slip to prevent reverting a concurrently paid slip back to draft
+                $existing = $db->query(
+                    'SELECT id, status, bonus_amount, notes FROM employee_payrolls WHERE employee_id = ? AND period_month = ? FOR UPDATE',
+                    [$eid, $month]
+                )->getRowArray();
+
+                if ($existing && $existing['status'] === 'paid') {
+                    $skipped++;
+                    continue;
+                }
+
+                $attRow         = $attMap[$eid] ?? [];
+                $presentDays    = (int) ($attRow['present_days'] ?? 0);
+                $lateDays       = (int) ($attRow['late_days'] ?? 0);
+                $absentDays     = (int) ($attRow['absent_days'] ?? 0);
+                $overtimeAmount = (float) ($otMap[$eid] ?? 0.0);
+
+                $commissionAmount = 0.0;
+                if (! empty($emp['user_id'])) {
+                    $uid              = (int) $emp['user_id'];
+                    $periodComm       = (float) ($periodCommMap[$uid] ?? 0.0);
+                    $unpaidComm       = max(0.0, ($lifeEarnedMap[$uid] ?? 0.0) - ($lifePaidMap[$uid] ?? 0.0));
+                    $commissionAmount = round(min($periodComm, $unpaidComm), 2);
+                }
+
+                $baseSalary = (float) $emp['base_salary'];
+                $allowance  = (float) $emp['allowance'];
+                $deduction  = ($lateDays * (float) $emp['late_penalty_per_day']) + ($absentDays * (float) $emp['absent_penalty_per_day']);
+                // Preserve existing draft bonus/notes during bulk regeneration
+                $bonus      = $employeeId ? $bonusInput : (float) ($existing['bonus_amount'] ?? 0.0);
+                $finalNotes = $notes !== '' ? $notes : ($existing['notes'] ?? null);
+                $netSalary  = max(0, round($baseSalary + $allowance + $commissionAmount + $overtimeAmount + $bonus - $deduction, 2));
+
+                $payload = [
+                    'employee_id'       => $eid,
+                    'period_month'      => $month,
+                    'period_start'      => $periodStart,
+                    'period_end'        => $periodEnd,
+                    'present_days'      => $presentDays,
+                    'late_days'         => $lateDays,
+                    'absent_days'       => $absentDays,
+                    'base_salary'       => $baseSalary,
+                    'allowance'         => $allowance,
+                    'commission_amount' => $commissionAmount,
+                    'overtime_amount'   => $overtimeAmount,
+                    'bonus_amount'      => $bonus,
+                    'deduction_amount'  => $deduction,
+                    'net_salary'        => $netSalary,
+                    'status'            => 'draft',
+                    'notes'             => $finalNotes,
+                    'created_by'        => session()->get('id'),
+                    'updated_at'        => $now,
+                ];
+
+                if ($existing) {
+                    $db->table('employee_payrolls')
+                        ->where('id', (int) $existing['id'])
+                        ->where('status', 'draft')
+                        ->update($payload);
+                } else {
+                    $payload['payroll_code'] = 'PRL-' . str_replace('-', '', $month) . '-' . strtoupper(bin2hex(random_bytes(4)));
+                    $payload['created_at']   = $now;
+                    $db->table('employee_payrolls')->insert($payload);
+                }
+
+                $generated++;
+            }
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->to('/admin/employees/payroll?month=' . urlencode($month))
+                    ->with('error', 'Gagal memproses generate slip gaji.');
+            }
+
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Payroll generate error: ' . $e->getMessage());
+            return redirect()->to('/admin/employees/payroll?month=' . urlencode($month))
+                ->with('error', 'Terjadi kesalahan saat generate slip gaji.');
         }
 
         $this->recordLog('Generate payroll periode ' . $month . ' (' . $generated . ' slip dibuat/diperbarui)');

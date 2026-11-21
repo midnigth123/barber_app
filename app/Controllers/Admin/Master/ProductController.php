@@ -117,6 +117,18 @@ class ProductController extends BaseController
         }
 
         $newStatus = ((int) $product['is_active'] === 1) ? 0 : 1;
+
+        // Enforce SaaS Tenant Plan product quota when re-activating a product
+        if ($newStatus === 1) {
+            $activeTenant = \App\Libraries\TenantManager::resolveActiveTenant();
+            if ($activeTenant && ! empty($activeTenant['max_products'])) {
+                $currentProducts = $productModel->where('is_active', 1)->countAllResults();
+                if ($currentProducts >= (int) $activeTenant['max_products']) {
+                    return redirect()->to('/admin/products')->with('error', 'Gagal mengaktifkan: kuota produk paket ' . strtoupper((string) ($activeTenant['plan'] ?? 'pro')) . ' sudah penuh (' . (int) $activeTenant['max_products'] . ' produk).');
+                }
+            }
+        }
+
         $productModel->update($id, ['is_active' => $newStatus]);
 
         $action = $newStatus === 1 ? 'Mengaktifkan kembali' : 'Menonaktifkan';
@@ -131,6 +143,8 @@ class ProductController extends BaseController
         $batches = $db->table('product_batches')
             ->where('product_id', (int) $productId)
             ->where('qty_remaining >', 0)
+            // True FEFO: non-null soonest expiry first, NULL expiry last
+            ->orderBy('expired_date IS NULL', 'ASC', false)
             ->orderBy('expired_date', 'ASC')
             ->orderBy('id', 'ASC')
             ->get()
@@ -161,7 +175,7 @@ class ProductController extends BaseController
     public function importCsv()
     {
         $rules = [
-            'csv_file' => 'uploaded[csv_file]|max_size[csv_file,2048]|ext_in[csv_file,csv,txt]',
+            'csv_file' => 'uploaded[csv_file]|max_size[csv_file,2048]|ext_in[csv_file,csv,txt]|mime_in[csv_file,text/csv,text/plain,application/csv,application/vnd.ms-excel,application/octet-stream]',
         ];
 
         if (! $this->validate($rules)) {
@@ -180,20 +194,20 @@ class ProductController extends BaseController
 
         // Strip UTF-8 BOM if present
         $rawContent = preg_replace('/^\xEF\xBB\xBF/', '', $rawContent) ?? $rawContent;
-        $lines      = preg_split("/\r\n|\n|\r/", $rawContent) ?: [];
 
-        // Detect delimiter (',' vs ';') from header line
+        $fp = fopen('php://temp', 'r+');
+        fwrite($fp, $rawContent);
+        rewind($fp);
+
+        // Detect delimiter from first non-empty line via stream without duplicating full file in RAM
         $firstNonEmpty = '';
-        foreach ($lines as $ln) {
+        while (($ln = fgets($fp)) !== false) {
             if (trim($ln) !== '') {
                 $firstNonEmpty = $ln;
                 break;
             }
         }
         $delimiter = (substr_count($firstNonEmpty, ';') > substr_count($firstNonEmpty, ',')) ? ';' : ',';
-
-        $fp = fopen('php://temp', 'r+');
-        fwrite($fp, $rawContent);
         rewind($fp);
 
         $headerRow = fgetcsv($fp, 0, $delimiter, '"', '');
@@ -210,57 +224,98 @@ class ProductController extends BaseController
             return redirect()->to('/admin/products')->with('error', 'Kolom wajib "product_name" dan "selling_price" tidak ditemukan. Gunakan template CSV yang tersedia.');
         }
 
-        $db          = \Config\Database::connect();
-        $importRef   = 'CSV-' . date('Ymd-His');
-        $now         = date('Y-m-d H:i:s');
-        $userId      = session()->get('id');
-        $createdCnt  = 0;
-        $updatedCnt  = 0;
-        $stockInCnt  = 0;
-        $skippedCnt  = 0;
+        $db           = \Config\Database::connect();
+        $importRef    = 'CSV-' . date('Ymd-His');
+        $now          = date('Y-m-d H:i:s');
+        $userId       = session()->get('id');
+        $createdCnt   = 0;
+        $updatedCnt   = 0;
+        $stockInCnt   = 0;
+        $skippedCnt   = 0;
+        $processedRow = 0;
+        $maxRows      = 1000;
+
+        // Enforce SaaS Tenant Plan product quota
+        $activeTenant = \App\Libraries\TenantManager::resolveActiveTenant();
+        $maxProducts  = ($activeTenant && ! empty($activeTenant['max_products'])) ? (int) $activeTenant['max_products'] : 0;
 
         $db->transBegin();
         try {
+            // Preload existing products & suppliers to eliminate N+1 full-table scans inside CSV loop
+            $existingProducts = [];
+            $activeCount      = 0;
+            foreach ($db->table('products')->select('id, product_name, stock, is_active')->get()->getResultArray() as $ep) {
+                $existingProducts[strtolower(trim((string) $ep['product_name']))] = $ep;
+                if ((int) $ep['is_active'] === 1) {
+                    $activeCount++;
+                }
+            }
+
+            $supplierMap = [];
+            foreach ($db->table('suppliers')->select('id, name')->where('is_active', 1)->get()->getResultArray() as $sup) {
+                $supplierMap[strtolower(trim((string) $sup['name']))] = (int) $sup['id'];
+            }
+
             while (($row = fgetcsv($fp, 0, $delimiter, '"', '')) !== false) {
                 if (! is_array($row) || count(array_filter($row, static fn ($v) => trim((string) $v) !== '')) === 0) {
                     continue;
                 }
 
-                $name         = trim((string) ($row[$colIdx['product_name']] ?? ''));
-                $sellingPrice = $this->parseAmountInput($row[$colIdx['selling_price']] ?? 0);
-                $minStock     = isset($colIdx['min_stock']) && trim((string) ($row[$colIdx['min_stock']] ?? '')) !== ''
+                $processedRow++;
+                if ($processedRow > $maxRows) {
+                    throw new \RuntimeException("Maksimal {$maxRows} baris per sekali import CSV.");
+                }
+
+                $name       = mb_substr(trim((string) ($row[$colIdx['product_name']] ?? '')), 0, 255);
+                $rawPrice   = trim((string) ($row[$colIdx['selling_price']] ?? ''));
+                if ($name === '' || $rawPrice === '' || ! preg_match('/^[\d.,\sRp]+$/i', $rawPrice)) {
+                    $skippedCnt++;
+                    continue;
+                }
+
+                $sellingPrice = $this->parseAmountInput($rawPrice);
+                if ($sellingPrice < 0) {
+                    $skippedCnt++;
+                    continue;
+                }
+
+                $minStock = isset($colIdx['min_stock']) && trim((string) ($row[$colIdx['min_stock']] ?? '')) !== ''
                     ? max(0, (int) $row[$colIdx['min_stock']])
                     : 5;
                 $initialStock = isset($colIdx['initial_stock']) && trim((string) ($row[$colIdx['initial_stock']] ?? '')) !== ''
                     ? max(0, (int) $row[$colIdx['initial_stock']])
                     : 0;
-                $unitCost     = isset($colIdx['unit_cost']) && trim((string) ($row[$colIdx['unit_cost']] ?? '')) !== ''
+                $unitCost = isset($colIdx['unit_cost']) && trim((string) ($row[$colIdx['unit_cost']] ?? '')) !== ''
                     ? max(0, $this->parseAmountInput($row[$colIdx['unit_cost']]))
                     : 0.0;
                 $expiredDate  = isset($colIdx['expired_date']) ? $this->sanitizeDate($row[$colIdx['expired_date']] ?? null) : null;
-                $supplierName = isset($colIdx['supplier_name']) ? trim((string) ($row[$colIdx['supplier_name']] ?? '')) : '';
+                $supplierName = isset($colIdx['supplier_name']) ? mb_substr(trim((string) ($row[$colIdx['supplier_name']] ?? '')), 0, 100) : '';
+                $supplierId   = $supplierName !== '' ? ($supplierMap[strtolower($supplierName)] ?? null) : null;
 
-                if ($name === '' || $sellingPrice < 0) {
-                    $skippedCnt++;
-                    continue;
-                }
-
-                // Match existing product by name (case-insensitive)
-                $existing = $db->table('products')
-                    ->where('LOWER(product_name)', strtolower($name))
-                    ->get()
-                    ->getRowArray();
+                $nameKey  = strtolower($name);
+                $existing = $existingProducts[$nameKey] ?? null;
 
                 if ($existing) {
                     $productId = (int) $existing['id'];
+                    $wasActive = (int) $existing['is_active'] === 1;
+                    if (! $wasActive && $maxProducts > 0 && $activeCount >= $maxProducts) {
+                        throw new \RuntimeException("Import melebihi kuota produk paket tenant ({$maxProducts} produk aktif).");
+                    }
                     $db->table('products')->where('id', $productId)->update([
                         'selling_price' => $sellingPrice,
                         'min_stock'     => $minStock,
                         'is_active'     => 1,
                         'updated_at'    => $now,
                     ]);
+                    if (! $wasActive) {
+                        $activeCount++;
+                        $existingProducts[$nameKey]['is_active'] = 1;
+                    }
                     $updatedCnt++;
                 } else {
+                    if ($maxProducts > 0 && $activeCount >= $maxProducts) {
+                        throw new \RuntimeException("Import melebihi kuota produk paket tenant ({$maxProducts} produk aktif).");
+                    }
                     $db->table('products')->insert([
                         'product_name'  => $name,
                         'selling_price' => $sellingPrice,
@@ -271,16 +326,35 @@ class ProductController extends BaseController
                         'updated_at'    => $now,
                     ]);
                     $productId = (int) $db->insertID();
+                    $activeCount++;
+                    $existingProducts[$nameKey] = ['id' => $productId, 'product_name' => $name, 'stock' => 0, 'is_active' => 1];
                     $createdCnt++;
                 }
 
                 // If initial_stock > 0, record as confirmed receiving + FEFO batch + Kartu Stok (Barang Masuk)
                 if ($initialStock > 0) {
-                    $batchNumber = 'CSV-' . $productId . '-' . date('Ym') . '-' . strtoupper(bin2hex(random_bytes(2)));
+                    // Lock product row and preserve legacy batchless stock before adding new batch
+                    $lockedProd = $db->query('SELECT id, stock FROM products WHERE id = ? FOR UPDATE', [$productId])->getRowArray();
+                    $batchCnt   = (int) $db->table('product_batches')->where('product_id', $productId)->countAllResults();
+                    if ($batchCnt === 0 && $lockedProd && (int) $lockedProd['stock'] > 0) {
+                        $db->table('product_batches')->insert([
+                            'product_id'    => $productId,
+                            'batch_number'  => 'LEG-' . $productId . '-' . date('Ymd'),
+                            'qty_initial'   => (int) $lockedProd['stock'],
+                            'qty_remaining' => (int) $lockedProd['stock'],
+                            'unit_cost'     => $unitCost,
+                            'expired_date'  => null,
+                            'created_at'    => $now,
+                            'updated_at'    => $now,
+                        ]);
+                    }
+
+                    $batchNumber = 'CSV-' . $productId . '-' . date('Ym') . '-' . strtoupper(bin2hex(random_bytes(3)));
 
                     $db->table('product_purchases')->insert([
                         'invoice_number' => $importRef,
                         'batch_number'   => $batchNumber,
+                        'supplier_id'    => $supplierId,
                         'supplier_name'  => $supplierName !== '' ? $supplierName : 'Import CSV Master',
                         'product_id'     => $productId,
                         'qty_received'   => $initialStock,
@@ -336,7 +410,6 @@ class ProductController extends BaseController
                     $stockInCnt++;
                 }
             }
-            fclose($fp);
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
@@ -350,23 +423,22 @@ class ProductController extends BaseController
                 'success',
                 "Import CSV berhasil! {$createdCnt} produk baru, {$updatedCnt} diperbarui, {$stockInCnt} mutasi Barang Masuk tercatat di Kartu Stok" . ($skippedCnt > 0 ? " ({$skippedCnt} baris dilewati)." : '.')
             );
+        } catch (\RuntimeException $e) {
+            $db->transRollback();
+            return redirect()->to('/admin/products')->with('error', $e->getMessage());
         } catch (\Throwable $e) {
-            fclose($fp);
             $db->transRollback();
             log_message('error', 'Import CSV error: ' . $e->getMessage());
             return redirect()->to('/admin/products')->with('error', 'Terjadi kesalahan saat memproses file CSV.');
+        } finally {
+            if (is_resource($fp)) {
+                fclose($fp);
+            }
         }
     }
 
-    private function buildStockCardQuery(?int $productId, string $source, ?string $startDate, ?string $endDate): array
+    private function applyStockCardFilters(\CodeIgniter\Database\BaseBuilder $builder, ?int $productId, string $source, ?string $startDate, ?string $endDate): void
     {
-        $db      = \Config\Database::connect();
-        $builder = $db->table('stock_movements sm')
-            ->select('sm.*, p.product_name, pb.batch_number, u.name as operator_name')
-            ->join('products p', 'p.id = sm.product_id', 'left')
-            ->join('product_batches pb', 'pb.id = sm.batch_id', 'left')
-            ->join('users u', 'u.id = sm.user_id', 'left');
-
         if ($productId && $productId > 0) {
             $builder->where('sm.product_id', $productId);
         }
@@ -379,8 +451,24 @@ class ProductController extends BaseController
         if ($endDate) {
             $builder->where('sm.created_at <=', $endDate . ' 23:59:59');
         }
+    }
 
-        return $builder->orderBy('sm.created_at', 'DESC')->orderBy('sm.id', 'DESC')->limit(500)->get()->getResultArray();
+    private function buildStockCardQuery(?int $productId, string $source, ?string $startDate, ?string $endDate, ?int $limit = 500): array
+    {
+        $db      = \Config\Database::connect();
+        $builder = $db->table('stock_movements sm')
+            ->select('sm.*, p.product_name, pb.batch_number, u.name as operator_name')
+            ->join('products p', 'p.id = sm.product_id', 'left')
+            ->join('product_batches pb', 'pb.id = sm.batch_id', 'left')
+            ->join('users u', 'u.id = sm.user_id', 'left');
+
+        $this->applyStockCardFilters($builder, $productId, $source, $startDate, $endDate);
+        $builder->orderBy('sm.created_at', 'DESC')->orderBy('sm.id', 'DESC');
+        if ($limit !== null) {
+            $builder->limit($limit);
+        }
+
+        return $builder->get()->getResultArray();
     }
 
     /**
@@ -388,33 +476,32 @@ class ProductController extends BaseController
      */
     public function stockCard()
     {
+        $db           = \Config\Database::connect();
         $productModel = new ProductModel();
         $productId    = $this->request->getGet('product_id') ? (int) $this->request->getGet('product_id') : null;
         $source       = trim((string) ($this->request->getGet('source') ?? ''));
         $startDate    = $this->sanitizeDate($this->request->getGet('start_date'));
         $endDate      = $this->sanitizeDate($this->request->getGet('end_date'));
 
-        $movements = $this->buildStockCardQuery($productId, $source, $startDate, $endDate);
+        $movements = $this->buildStockCardQuery($productId, $source, $startDate, $endDate, 500);
 
-        $totalIn  = 0;
-        $totalOut = 0;
-        foreach ($movements as $m) {
-            $totalIn  += (int) $m['qty_in'];
-            $totalOut += (int) $m['qty_out'];
-        }
+        // Compute accurate KPI totals in SQL across ALL matching rows (not truncated at 500)
+        $sumBuilder = $db->table('stock_movements sm')
+            ->select('COALESCE(SUM(sm.qty_in), 0) as total_in, COALESCE(SUM(sm.qty_out), 0) as total_out', false);
+        $this->applyStockCardFilters($sumBuilder, $productId, $source, $startDate, $endDate);
+        $sumRow = $sumBuilder->get()->getRowArray();
 
         return view('admin/products/stock_card', [
             'title'         => 'Kartu Stok (Barang Masuk & Keluar)',
             'movements'     => $movements,
-            'products'      => $productModel->orderBy('product_name', 'ASC')->findAll(),
+            'products'      => $productModel->select('id, product_name')->orderBy('product_name', 'ASC')->findAll(),
             'source_labels' => StockMovementModel::SOURCE_LABELS,
             'product_id'    => $productId,
             'source_filter' => $source,
             'start_date'    => $startDate,
             'end_date'      => $endDate,
-            'total_in'      => $totalIn,
-            'total_out'     => $totalOut,
-            'setting'       => $this->getShopSetting(),
+            'total_in'      => (int) ($sumRow['total_in'] ?? 0),
+            'total_out'     => (int) ($sumRow['total_out'] ?? 0),
         ]);
     }
 
@@ -425,7 +512,8 @@ class ProductController extends BaseController
         $startDate = $this->sanitizeDate($this->request->getGet('start_date'));
         $endDate   = $this->sanitizeDate($this->request->getGet('end_date'));
 
-        $movements = $this->buildStockCardQuery($productId, $source, $startDate, $endDate);
+        // Unbounded export (capped high at 10,000 for safety instead of silently truncating at 500)
+        $movements = $this->buildStockCardQuery($productId, $source, $startDate, $endDate, 10000);
 
         $headers = ['Tanggal', 'Produk', 'No. Batch', 'Jenis Mutasi', 'Sumber', 'Referensi', 'Masuk', 'Keluar', 'Saldo Akhir', 'HPP/Unit', 'Petugas', 'Catatan'];
         $rows    = [];

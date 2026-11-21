@@ -103,6 +103,11 @@ class ReportController extends BaseController
 
     public function cancel($id)
     {
+        // Restrict transaction void to Administrator only to prevent cashier fraud & shift tampering
+        if (strtolower((string) session()->get('role')) !== 'admin') {
+            return redirect()->back()->with('error', 'Hanya Administrator yang berwenang membatalkan (void) transaksi.');
+        }
+
         $id     = (int) $id;
         $reason = trim((string) $this->request->getPost('cancellation_reason'));
 
@@ -201,35 +206,55 @@ class ReportController extends BaseController
                 }
             }
 
-            // Re-sync products.stock from product_batches & log Kartu Stok (Barang Masuk - Void)
-            foreach (array_keys($affectedProductIds) as $productId) {
-                $batchCount = $db->table('product_batches')->where('product_id', $productId)->countAllResults();
-                if ($batchCount > 0) {
-                    $sumRow = $db->table('product_batches')
-                        ->selectSum('qty_remaining', 'total_stock')
-                        ->where('product_id', $productId)
-                        ->get()
-                        ->getRowArray();
+            // Unlink associated queue if any so it does not remain erroneously marked completed for a voided bill
+            if (! empty($transaction['queue_id'])) {
+                $db->table('service_queues')
+                    ->where('id', (int) $transaction['queue_id'])
+                    ->where('transaction_id', $id)
+                    ->update([
+                        'status'         => 'cancelled',
+                        'transaction_id' => null,
+                        'updated_at'     => $now,
+                    ]);
+            }
 
+            // Lock affected products in canonical ID order, re-sync products.stock & log Kartu Stok (Barang Masuk - Void)
+            $sortedPids     = array_keys($affectedProductIds);
+            sort($sortedPids);
+            $productStockMap = [];
+            foreach ($sortedPids as $productId) {
+                $db->query('SELECT id FROM products WHERE id = ? FOR UPDATE', [$productId]);
+                $sumRow = $db->table('product_batches')
+                    ->select('COUNT(id) as cnt, COALESCE(SUM(qty_remaining), 0) as total_stock', false)
+                    ->where('product_id', $productId)
+                    ->get()
+                    ->getRowArray();
+
+                if ((int) ($sumRow['cnt'] ?? 0) > 0) {
+                    $bal = (int) ($sumRow['total_stock'] ?? 0);
                     $db->table('products')->where('id', $productId)->update([
-                        'stock'      => (int) ($sumRow['total_stock'] ?? 0),
+                        'stock'      => $bal,
                         'updated_at' => $now,
                     ]);
+                    $productStockMap[$productId] = $bal;
+                } else {
+                    $pRow = $db->table('products')->select('stock')->where('id', $productId)->get()->getRowArray();
+                    $productStockMap[$productId] = (int) ($pRow['stock'] ?? 0);
                 }
             }
 
             foreach ($details as $row) {
                 if ($row['item_type'] === 'product') {
-                    $pBalRow = $db->table('products')->select('stock')->where('id', (int) $row['item_id'])->get()->getRowArray();
+                    $pid = (int) $row['item_id'];
                     StockMovementModel::logMovement(
                         $db,
-                        (int) $row['item_id'],
+                        $pid,
                         ! empty($row['batch_id']) ? (int) $row['batch_id'] : null,
                         'in',
                         'pos_void',
                         $transaction['invoice_code'],
                         (int) $row['quantity'],
-                        (int) ($pBalRow['stock'] ?? 0),
+                        $productStockMap[$pid] ?? 0,
                         (float) ($row['unit_cost'] ?? 0),
                         'Pengembalian stok dari Void Transaksi (' . $reason . ')'
                     );

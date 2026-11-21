@@ -9,6 +9,10 @@ class ProfileController extends BaseController
 {
     public function updateProfile()
     {
+        if (session()->get('superadmin_impersonating')) {
+            return redirect()->back()->with('error', 'Kembali ke Workspace Pusat (Landlord) terlebih dahulu untuk mengubah profil akun Superadmin Anda.');
+        }
+
         $userId = (int) session()->get('id');
         if ($userId <= 0) {
             return redirect()->to('/login');
@@ -44,6 +48,10 @@ class ProfileController extends BaseController
 
     public function updatePassword()
     {
+        if (session()->get('superadmin_impersonating')) {
+            return redirect()->back()->with('error', 'Kembali ke Workspace Pusat (Landlord) terlebih dahulu untuk mengubah kata sandi akun Superadmin Anda.');
+        }
+
         $userId = (int) session()->get('id');
         if ($userId <= 0) {
             return redirect()->to('/login');

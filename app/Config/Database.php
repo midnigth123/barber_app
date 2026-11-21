@@ -77,6 +77,9 @@ class Database extends Config
     {
         parent::__construct();
 
+        // Only expose verbose SQL errors outside production
+        $this->default['DBDebug'] = (ENVIRONMENT !== 'production');
+
         // Snapshot initial .env connection as immutable landlord config
         if ($this->landlord === []) {
             $this->landlord = $this->default;
@@ -115,11 +118,14 @@ class Database extends Config
             $target['password'] = $password;
         }
 
-        // Skip reconnect if already connected to the exact same tenant DB
+        // Skip reconnect only if every connection parameter matches the exact same tenant DB
         if (
             isset(static::$instances['default'])
             && ($dbConfig->default['database'] ?? '') === $target['database']
             && ($dbConfig->default['hostname'] ?? '') === $target['hostname']
+            && (int) ($dbConfig->default['port'] ?? 3306) === (int) ($target['port'] ?? 3306)
+            && ($dbConfig->default['username'] ?? '') === ($target['username'] ?? '')
+            && ($dbConfig->default['password'] ?? '') === ($target['password'] ?? '')
         ) {
             return;
         }
@@ -128,6 +134,7 @@ class Database extends Config
             try {
                 static::$instances['default']->close();
             } catch (\Throwable $e) {
+                log_message('warning', 'Database::switchTenantDatabase close error: ' . $e->getMessage());
             }
             unset(static::$instances['default']);
         }

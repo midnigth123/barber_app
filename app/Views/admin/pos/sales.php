@@ -833,7 +833,8 @@ $liveShiftStats = $live_shift_stats ?? ['trx_count' => 0, 'cash_sales' => 0, 'no
                 });
                 const data = await res.json();
                 if (data.csrf_hash) {
-                    if (csrfInput) csrfInput.value = data.csrf_hash;
+                    // Sync ALL CSRF inputs on page so Close Shift / Logout / Profile modals stay valid
+                    document.querySelectorAll(`input[name="${csrfName}"]`).forEach(inp => { inp.value = data.csrf_hash; });
                     const meta = document.querySelector('meta[name="csrf-token-hash"]');
                     if (meta) meta.content = data.csrf_hash;
                 }

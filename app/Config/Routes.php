@@ -167,8 +167,6 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
     $routes->get('users/logs', 'User\LogController::index');
     $routes->get('users/roles', 'User\RoleController::index');
     $routes->post('users/roles/update/(:segment)', 'User\RoleController::updatePermission/$1');
-    $routes->get('users/settings', 'User\SettingsController::shop');
-    $routes->post('users/settings/update', 'User\SettingsController::update');
 
     // Pengaturan Toko & Struk
     $routes->get('settings/shop', 'User\SettingsController::shop');

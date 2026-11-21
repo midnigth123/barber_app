@@ -130,9 +130,24 @@ class ProductPurchaseController extends BaseController
             $now         = date('Y-m-d H:i:s');
 
             $product = $db->query('SELECT * FROM products WHERE id = ? FOR UPDATE', [$productId])->getRowArray();
-            if (! $product) {
+            if (! $product || (int) ($product['is_active'] ?? 0) !== 1) {
                 $db->transRollback();
-                return redirect()->to('/admin/products/receiving')->with('error', 'Produk terkait sudah tidak ditemukan.');
+                return redirect()->to('/admin/products/receiving')->with('error', 'Produk terkait sudah tidak ditemukan atau dinonaktifkan.');
+            }
+
+            // Preserve legacy batchless stock into a LEG-* batch so SUM(product_batches) does not wipe it
+            $existingBatches = (int) $db->table('product_batches')->where('product_id', $productId)->countAllResults();
+            if ($existingBatches === 0 && (int) $product['stock'] > 0) {
+                $db->table('product_batches')->insert([
+                    'product_id'    => $productId,
+                    'batch_number'  => 'LEG-' . $productId . '-' . date('Ymd'),
+                    'qty_initial'   => (int) $product['stock'],
+                    'qty_remaining' => (int) $product['stock'],
+                    'unit_cost'     => $unitCost,
+                    'expired_date'  => null,
+                    'created_at'    => $now,
+                    'updated_at'    => $now,
+                ]);
             }
 
             // 1. Confirm purchase

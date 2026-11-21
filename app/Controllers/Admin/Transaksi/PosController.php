@@ -140,21 +140,31 @@ class PosController extends BaseController
         $transactionModel = new TransactionModel();
         $detailModel      = new TransactionDetailModel();
 
-        // Require an open cashier shift before processing POS checkout
-        $activeShift = $db->table('cashier_shifts')
-            ->where('user_id', (int) session()->get('id'))
-            ->where('status', 'open')
-            ->get()
-            ->getRowArray();
-
-        if (! $activeShift) {
-            return redirect()->to('/admin/pos')->with('error', 'Silakan buka shift kasir (input modal awal laci) terlebih dahulu sebelum melakukan transaksi.');
-        }
-
-        $shiftId = (int) $activeShift['id'];
-
         $db->transBegin();
         try {
+            // Lock active cashier shift INSIDE transaction so concurrent Shift Close cannot orphan this sale
+            $activeShift = $db->query(
+                'SELECT id FROM cashier_shifts WHERE user_id = ? AND status = ? ORDER BY id DESC LIMIT 1 FOR UPDATE',
+                [(int) session()->get('id'), 'open']
+            )->getRowArray();
+
+            if (! $activeShift) {
+                $db->transRollback();
+                return redirect()->to('/admin/pos')->with('error', 'Silakan buka shift kasir (input modal awal laci) terlebih dahulu sebelum melakukan transaksi.');
+            }
+
+            $shiftId = (int) $activeShift['id'];
+
+            // Lock queue row if checking out from Antrean & Booking to prevent double-billing
+            $lockedQueue = null;
+            if ($queueId > 0) {
+                $lockedQueue = $db->query('SELECT id, status FROM service_queues WHERE id = ? FOR UPDATE', [$queueId])->getRowArray();
+                if (! $lockedQueue || ! in_array($lockedQueue['status'], ['waiting', 'in_service'], true)) {
+                    $db->transRollback();
+                    return redirect()->to('/admin/pos')->with('error', 'Antrean tersebut sudah selesai atau dibatalkan sebelumnya.');
+                }
+            }
+
             // Optional member lookup
             $customerRow = null;
             if ($customerId > 0) {
@@ -166,8 +176,9 @@ class PosController extends BaseController
                 }
             }
 
-            $subtotalAmount = 0.0;
-            $preparedLines  = [];
+            $subtotalAmount  = 0.0;
+            $preparedLines   = [];
+            $productStockMap = [];
 
             foreach ($cartItems as $rawItem) {
                 if (! is_array($rawItem)) {
@@ -265,12 +276,14 @@ class PosController extends BaseController
                     $remaining = $qty;
                     $now       = date('Y-m-d H:i:s');
 
+                    $runningBalance = $totalBatchStock;
                     foreach ($batches as $batch) {
                         if ($remaining <= 0) {
                             break;
                         }
                         $avail = (int) $batch['qty_remaining'];
                         $take  = min($remaining, $avail);
+                        $runningBalance -= $take;
 
                         $db->table('product_batches')->where('id', $batch['id'])->update([
                             'qty_remaining' => $avail - $take,
@@ -288,6 +301,7 @@ class PosController extends BaseController
                             'price'              => $unitPrice,
                             'unit_cost'          => (float) ($batch['unit_cost'] ?? 0),
                             'quantity'           => $take,
+                            'balance_after'      => max(0, $runningBalance),
                             'barber_id'          => null,
                             'commission_rate'    => 0.00,
                             'commission_earned'  => 0.00,
@@ -304,8 +318,11 @@ class PosController extends BaseController
                         ->get()
                         ->getRowArray();
 
+                    $finalProdStock           = (int) ($sumRow['total_stock'] ?? 0);
+                    $productStockMap[$itemId] = $finalProdStock;
+
                     $db->table('products')->where('id', $itemId)->update([
-                        'stock'      => (int) ($sumRow['total_stock'] ?? 0),
+                        'stock'      => $finalProdStock,
                         'updated_at' => $now,
                     ]);
                 }
@@ -365,9 +382,10 @@ class PosController extends BaseController
                 ]);
             }
 
+            // Standardize IDR PPN & GrandTotal to integer Rupiah matching frontend POS Math.round()
             $taxableAmount = max(0, $subtotalAmount - $discountAmount);
-            $ppnAmount     = round($taxableAmount * ($ppnPct / 100), 2);
-            $grandTotal    = round($taxableAmount + $ppnAmount, 2);
+            $ppnAmount     = round($taxableAmount * ($ppnPct / 100), 0);
+            $grandTotal    = round($taxableAmount + $ppnAmount, 0);
 
             if ($paymentMethod === 'Cash') {
                 $paidAmount = $paidInput > 0 ? $paidInput : $grandTotal;
@@ -381,8 +399,9 @@ class PosController extends BaseController
                 $changeAmount = 0.00;
             }
 
-            $pointsEarned = $customerRow ? max(1, (int) floor($grandTotal / 50000)) : 0;
-            $invoiceCode  = 'INV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+            // Only award loyalty points on positive paid transactions (no free points on Rp 0)
+            $pointsEarned = ($customerRow && $grandTotal > 0) ? max(1, (int) floor($grandTotal / 50000)) : 0;
+            $invoiceCode  = 'INV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
 
             $transactionId = $transactionModel->insert([
                 'user_id'         => session()->get('id'),
@@ -412,11 +431,15 @@ class PosController extends BaseController
             }
 
             foreach ($preparedLines as $line) {
+                $lineBalanceAfter = $line['balance_after'] ?? null;
+                unset($line['balance_after']);
                 $line['transaction_id'] = $transactionId;
                 $detailModel->insert($line);
 
                 if ($line['item_type'] === 'product') {
-                    $pBalRow = $db->table('products')->select('stock')->where('id', (int) $line['item_id'])->get()->getRowArray();
+                    $bal = $lineBalanceAfter !== null
+                        ? (int) $lineBalanceAfter
+                        : (int) ($productStockMap[(int) $line['item_id']] ?? 0);
                     StockMovementModel::logMovement(
                         $db,
                         (int) $line['item_id'],
@@ -425,7 +448,7 @@ class PosController extends BaseController
                         'pos_sale',
                         $invoiceCode,
                         (int) $line['quantity'],
-                        (int) ($pBalRow['stock'] ?? 0),
+                        $bal,
                         (float) ($line['unit_cost'] ?? 0),
                         'Penjualan POS kepada ' . $customerName
                     );
@@ -444,15 +467,12 @@ class PosController extends BaseController
                 ]);
             }
 
-            if ($queueId > 0) {
-                $queueModel = new ServiceQueueModel();
-                $queueRow   = $queueModel->find($queueId);
-                if ($queueRow && in_array($queueRow['status'], ['waiting', 'in_service'], true)) {
-                    $queueModel->update($queueId, [
-                        'status'         => 'completed',
-                        'transaction_id' => $transactionId,
-                    ]);
-                }
+            if ($lockedQueue) {
+                $db->table('service_queues')->where('id', (int) $lockedQueue['id'])->update([
+                    'status'         => 'completed',
+                    'transaction_id' => $transactionId,
+                    'updated_at'     => date('Y-m-d H:i:s'),
+                ]);
             }
 
             if ($db->transStatus() === false) {

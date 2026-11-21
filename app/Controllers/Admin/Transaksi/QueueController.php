@@ -105,16 +105,24 @@ class QueueController extends BaseController
         $barberId     = $this->request->getPost('barber_id') ? (int) $this->request->getPost('barber_id') : null;
         $notes        = trim((string) ($this->request->getPost('notes') ?? ''));
 
+        $db = \Config\Database::connect();
+        if ($serviceId !== null && ! $db->table('services')->select('id')->where('id', $serviceId)->where('is_active', 1)->get()->getRowArray()) {
+            return redirect()->to('/admin/queues')->withInput()->with('error', 'Layanan yang dipilih tidak ditemukan atau nonaktif.');
+        }
+        if ($barberId !== null && ! $db->table('users')->select('id')->where('id', $barberId)->where('is_active', 1)->get()->getRowArray()) {
+            return redirect()->to('/admin/queues')->withInput()->with('error', 'Kapster yang dipilih tidak ditemukan atau nonaktif.');
+        }
+
         $scheduledDate = $this->sanitizeDate($this->request->getPost('scheduled_date')) ?? date('Y-m-d');
         $scheduledTime = trim((string) ($this->request->getPost('scheduled_time') ?? ''));
-        if ($queueType === 'booking' && preg_match('/^\d{2}:\d{2}$/', $scheduledTime)) {
+        if ($queueType === 'booking' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $scheduledTime)) {
             $scheduledAt = $scheduledDate . ' ' . $scheduledTime . ':00';
         } else {
             $scheduledAt = date('Y-m-d H:i:s');
         }
 
         $prefix    = $queueType === 'booking' ? 'BK' : 'AN';
-        $queueCode = $prefix . '-' . date('Ymd', strtotime($scheduledAt)) . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $queueCode = $prefix . '-' . date('Ymd', strtotime($scheduledAt)) . '-' . strtoupper(bin2hex(random_bytes(4)));
 
         $queueModel->insert([
             'queue_code'     => $queueCode,
@@ -145,6 +153,19 @@ class QueueController extends BaseController
             return redirect()->back()->with('error', 'Data antrean tidak ditemukan.');
         }
 
+        $role      = strtolower((string) session()->get('role'));
+        $currentId = (int) session()->get('id');
+
+        // Prevent IDOR: barbers may only update status of queues assigned to themselves
+        if ($role === 'barber' && (int) ($queue['barber_id'] ?? 0) !== $currentId) {
+            return redirect()->back()->with('error', 'Anda hanya dapat memperbarui status antrean yang ditugaskan kepada Anda.');
+        }
+
+        // Prevent tampering with completed or POS-billed queues
+        if (($queue['status'] ?? '') === 'completed' || ! empty($queue['transaction_id'])) {
+            return redirect()->back()->with('error', 'Antrean yang sudah selesai / dibayar di POS tidak dapat diubah statusnya.');
+        }
+
         $newStatus = trim((string) $this->request->getPost('status'));
         if (! in_array($newStatus, ['waiting', 'in_service', 'completed', 'cancelled'], true)) {
             return redirect()->back()->with('error', 'Status antrean tidak valid.');
@@ -158,6 +179,11 @@ class QueueController extends BaseController
 
     public function delete($id)
     {
+        $role = strtolower((string) session()->get('role'));
+        if (! in_array($role, ['admin', 'cashier'], true)) {
+            return redirect()->back()->with('error', 'Hanya Admin atau Kasir yang dapat menghapus data antrean.');
+        }
+
         $id         = (int) $id;
         $queueModel = new ServiceQueueModel();
         $queue      = $queueModel->find($id);
@@ -168,6 +194,10 @@ class QueueController extends BaseController
 
         if (! empty($queue['transaction_id'])) {
             return redirect()->back()->with('error', 'Antrean yang sudah terhubung ke transaksi POS tidak dapat dihapus.');
+        }
+
+        if (($queue['status'] ?? '') !== 'cancelled') {
+            return redirect()->back()->with('error', 'Batalkan antrean terlebih dahulu sebelum menghapusnya.');
         }
 
         $queueModel->delete($id);

@@ -38,7 +38,14 @@ class VoucherController extends BaseController
 
         $code       = strtoupper(trim((string) $this->request->getPost('code')));
         $maxDiscRaw = trim((string) ($this->request->getPost('max_discount') ?? ''));
+        $maxDiscVal = ($type === 'percent' && $maxDiscRaw !== '') ? max(0, $this->parseAmountInput($maxDiscRaw)) : 0.0;
         $limitRaw   = trim((string) ($this->request->getPost('usage_limit') ?? ''));
+        $validFrom  = $this->sanitizeDate($this->request->getPost('valid_from'));
+        $validUntil = $this->sanitizeDate($this->request->getPost('valid_until'));
+
+        if ($validFrom && $validUntil && $validFrom > $validUntil) {
+            return redirect()->to('/admin/vouchers')->withInput()->with('error', 'Tanggal mulai berlaku tidak boleh melebihi tanggal berakhir.');
+        }
 
         $model = new VoucherModel();
         $model->insert([
@@ -47,11 +54,11 @@ class VoucherController extends BaseController
             'discount_type'  => $type,
             'discount_value' => $value,
             'min_purchase'   => max(0, $this->parseAmountInput($this->request->getPost('min_purchase') ?? 0)),
-            'max_discount'   => $maxDiscRaw !== '' ? max(0, $this->parseAmountInput($maxDiscRaw)) : null,
+            'max_discount'   => $maxDiscVal > 0 ? $maxDiscVal : null,
             'usage_limit'    => $limitRaw !== '' ? max(1, (int) $limitRaw) : null,
             'used_count'     => 0,
-            'valid_from'     => $this->sanitizeDate($this->request->getPost('valid_from')),
-            'valid_until'    => $this->sanitizeDate($this->request->getPost('valid_until')),
+            'valid_from'     => $validFrom,
+            'valid_until'    => $validUntil,
             'is_active'      => 1,
         ]);
 
@@ -89,7 +96,14 @@ class VoucherController extends BaseController
 
         $code       = strtoupper(trim((string) $this->request->getPost('code')));
         $maxDiscRaw = trim((string) ($this->request->getPost('max_discount') ?? ''));
+        $maxDiscVal = ($type === 'percent' && $maxDiscRaw !== '') ? max(0, $this->parseAmountInput($maxDiscRaw)) : 0.0;
         $limitRaw   = trim((string) ($this->request->getPost('usage_limit') ?? ''));
+        $validFrom  = $this->sanitizeDate($this->request->getPost('valid_from'));
+        $validUntil = $this->sanitizeDate($this->request->getPost('valid_until'));
+
+        if ($validFrom && $validUntil && $validFrom > $validUntil) {
+            return redirect()->to('/admin/vouchers')->with('error', 'Tanggal mulai berlaku tidak boleh melebihi tanggal berakhir.');
+        }
 
         $model->update($id, [
             'code'           => $code,
@@ -97,10 +111,10 @@ class VoucherController extends BaseController
             'discount_type'  => $type,
             'discount_value' => $value,
             'min_purchase'   => max(0, $this->parseAmountInput($this->request->getPost('min_purchase') ?? 0)),
-            'max_discount'   => $maxDiscRaw !== '' ? max(0, $this->parseAmountInput($maxDiscRaw)) : null,
+            'max_discount'   => $maxDiscVal > 0 ? $maxDiscVal : null,
             'usage_limit'    => $limitRaw !== '' ? max(1, (int) $limitRaw) : null,
-            'valid_from'     => $this->sanitizeDate($this->request->getPost('valid_from')),
-            'valid_until'    => $this->sanitizeDate($this->request->getPost('valid_until')),
+            'valid_from'     => $validFrom,
+            'valid_until'    => $validUntil,
         ]);
 
         $this->recordLog('Memperbarui voucher promo: ' . $code);
@@ -133,7 +147,7 @@ class VoucherController extends BaseController
     public function validateCode()
     {
         $code     = strtoupper(trim((string) ($this->request->getPost('code') ?? '')));
-        $subtotal = max(0, (float) ($this->request->getPost('subtotal') ?? 0));
+        $subtotal = max(0, $this->parseAmountInput($this->request->getPost('subtotal') ?? 0));
 
         if ($code === '') {
             return $this->response->setJSON([

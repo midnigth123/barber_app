@@ -48,12 +48,10 @@ class BalanceSheet extends BaseController
 
         $cashOnHand = $totalInflow - $totalExpenses - $totalPurchases - $totalCommissionPaid - $totalPayrollPaid;
 
-        // 3. Inventory Asset Value: SUM(product_batches.qty_remaining * unit_cost) for active products
-        // Fixes fatal $this->db->raw() crash & non-existent products.purchase_price column
+        // 3. Inventory Asset Value: SUM(product_batches.qty_remaining * unit_cost) across ALL remaining batches
+        // (includes deactivated products that still hold physical inventory value)
         $invRow = $db->table('product_batches pb')
-            ->select('COALESCE(SUM(pb.qty_remaining * COALESCE(pb.unit_cost, 0)), 0) as total_inventory')
-            ->join('products p', 'p.id = pb.product_id', 'inner')
-            ->where('p.is_active', 1)
+            ->select('COALESCE(SUM(pb.qty_remaining * COALESCE(pb.unit_cost, 0)), 0) as total_inventory', false)
             ->where('pb.qty_remaining >', 0)
             ->get()
             ->getRowArray();

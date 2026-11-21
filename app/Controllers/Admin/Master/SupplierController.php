@@ -11,7 +11,7 @@ class SupplierController extends BaseController
     {
         $db        = \Config\Database::connect();
         $suppliers = $db->table('suppliers s')
-            ->select('s.*, COUNT(pp.id) as purchase_count, COALESCE(SUM(CASE WHEN pp.status = "confirmed" THEN pp.qty_received * pp.purchase_price ELSE 0 END), 0) as total_purchased', false)
+            ->select("s.*, COUNT(pp.id) as purchase_count, COALESCE(SUM(CASE WHEN pp.status = 'confirmed' THEN pp.qty_received * pp.purchase_price ELSE 0 END), 0) as total_purchased", false)
             ->join('product_purchases pp', 'pp.supplier_id = s.id', 'left')
             ->groupBy('s.id')
             ->orderBy('s.is_active', 'DESC')
@@ -36,7 +36,7 @@ class SupplierController extends BaseController
         }
 
         $model = new SupplierModel();
-        $code  = 'SUP-' . date('ym') . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $code  = 'SUP-' . date('ym') . '-' . strtoupper(bin2hex(random_bytes(4)));
         $name  = trim((string) $this->request->getPost('name'));
 
         $model->insert([

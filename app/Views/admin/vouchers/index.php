@@ -40,7 +40,7 @@
                             <td class="fw-bold text-success small">
                                 <?php if ($v['discount_type'] === 'percent'): ?>
                                     <?= (float) $v['discount_value'] ?>%
-                                    <?php if ($v['max_discount']): ?>
+                                    <?php if ($v['max_discount'] !== null && (float) $v['max_discount'] > 0): ?>
                                         <div class="text-muted fw-normal" style="font-size:0.72rem;">Maks. Rp <?= number_format((float) $v['max_discount'], 0, ',', '.') ?></div>
                                     <?php endif; ?>
                                 <?php else: ?>
@@ -55,9 +55,20 @@
                                 <?= $v['valid_from'] ? esc($v['valid_from']) : 'Sekarang' ?> s/d <?= $v['valid_until'] ? esc($v['valid_until']) : 'Selamanya' ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge <?= $active ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-25 text-secondary' ?>">
-                                    <?= $active ? 'Aktif' : 'Nonaktif' ?>
-                                </span>
+                                <?php
+                                    $today     = date('Y-m-d');
+                                    $isExpired = ! empty($v['valid_until']) && $today > $v['valid_until'];
+                                    $isFull    = $v['usage_limit'] !== null && (int) $v['used_count'] >= (int) $v['usage_limit'];
+                                ?>
+                                <?php if (! $active): ?>
+                                    <span class="badge bg-secondary bg-opacity-25 text-secondary">Nonaktif</span>
+                                <?php elseif ($isExpired): ?>
+                                    <span class="badge bg-danger bg-opacity-10 text-danger">Kedaluwarsa</span>
+                                <?php elseif ($isFull): ?>
+                                    <span class="badge bg-warning text-dark">Kuota Habis</span>
+                                <?php else: ?>
+                                    <span class="badge bg-success bg-opacity-10 text-success">Aktif</span>
+                                <?php endif; ?>
                             </td>
                             <td class="text-end pe-4">
                                 <button type="button" class="btn btn-sm btn-outline-dark btn-edit-voucher"

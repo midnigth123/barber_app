@@ -87,14 +87,14 @@ $shopName = $setting['shop_name'] ?? 'Barber App';
         </div>
 
         <?php if (session()->getFlashdata('error')): ?>
-            <div class="alert alert-danger border-0 py-2 px-3 small rounded-3 mb-3">
+            <div class="alert alert-danger border-0 py-2 px-3 small rounded-3 mb-3 js-auto-dismiss" role="alert">
                 <i class="bi bi-exclamation-circle me-1"></i>
                 <?= esc(session()->getFlashdata('error')) ?>
             </div>
         <?php endif; ?>
 
         <?php if (session()->getFlashdata('success')): ?>
-            <div class="alert alert-success border-0 py-2 px-3 small rounded-3 mb-3">
+            <div class="alert alert-success border-0 py-2 px-3 small rounded-3 mb-3 js-auto-dismiss" role="alert">
                 <i class="bi bi-check-circle me-1"></i>
                 <?= esc(session()->getFlashdata('success')) ?>
             </div>
@@ -161,6 +161,16 @@ $shopName = $setting['shop_name'] ?? 'Barber App';
                 input.type = 'password';
                 icon.className = 'bi bi-eye';
             }
+        });
+
+        // Auto-dismiss login flash alerts after 4 seconds
+        document.querySelectorAll('.js-auto-dismiss').forEach(alertEl => {
+            setTimeout(() => {
+                if (!document.body.contains(alertEl)) return;
+                alertEl.style.transition = 'opacity 0.35s ease';
+                alertEl.style.opacity = '0';
+                setTimeout(() => alertEl.remove(), 350);
+            }, 4000);
         });
     </script>
 </body>

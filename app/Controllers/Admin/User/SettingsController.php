@@ -30,47 +30,6 @@ class SettingsController extends BaseController
         return $this->shop();
     }
 
-    public function update()
-    {
-        $userId = (int) session()->get('id');
-        if ($userId <= 0) {
-            return redirect()->to('/login')->with('error', 'Silakan login terlebih dahulu.');
-        }
-
-        $rules = [
-            'name'     => 'required|min_length[2]|max_length[100]',
-            'username' => "required|alpha_dash|min_length[3]|max_length[50]|is_unique[users.username,id,{$userId}]",
-        ];
-
-        $newPassword = (string) $this->request->getPost('password');
-        if ($newPassword !== '') {
-            $rules['password'] = 'min_length[6]';
-        }
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
-        }
-
-        $updateData = [
-            'name'     => trim((string) $this->request->getPost('name')),
-            'username' => trim((string) $this->request->getPost('username')),
-        ];
-
-        if ($newPassword !== '') {
-            $updateData['password'] = password_hash($newPassword, PASSWORD_DEFAULT);
-        }
-
-        $this->userModel->update($userId, $updateData);
-        session()->set([
-            'name'     => $updateData['name'],
-            'username' => $updateData['username'],
-        ]);
-
-        $this->recordLog('Memperbarui pengaturan akun sendiri');
-
-        return redirect()->to(base_url('admin/settings/shop'))->with('success', 'Pengaturan akun berhasil diperbarui!');
-    }
-
     public function updateShop()
     {
         $rules = [
@@ -103,7 +62,9 @@ class SettingsController extends BaseController
         ];
 
         if ($fileLogo && $fileLogo->isValid() && ! $fileLogo->hasMoved()) {
-            $ext     = strtolower($fileLogo->getClientExtension());
+            // Use MIME-guessed extension instead of trusting client filename extension
+            $guessed = strtolower((string) ($fileLogo->guessExtension() ?: $fileLogo->getClientExtension()));
+            $ext     = in_array($guessed, ['jpg', 'jpeg', 'png', 'webp', 'ico'], true) ? $guessed : 'png';
             $newName = bin2hex(random_bytes(12)) . '.' . $ext;
 
             $uploadPath = FCPATH . 'uploads/logo';

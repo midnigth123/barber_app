@@ -13,16 +13,35 @@ class RoleController extends BaseController
         $roleModel = new RoleModel();
         $dbRoles   = $roleModel->orderBy('id', 'ASC')->findAll();
 
-        $roles = [];
+        // Single GROUP BY query instead of N+1 COUNT queries per role
+        $countRows = $db->table('users')
+            ->select('LOWER(role) as role_name, COUNT(*) as cnt', false)
+            ->groupBy('LOWER(role)', false)
+            ->get()
+            ->getResultArray();
+        $countMap = [];
+        foreach ($countRows as $cr) {
+            $countMap[(string) $cr['role_name']] = (int) $cr['cnt'];
+        }
+
+        $allLabels = array_keys(RoleModel::getAllPermissionLabels());
+        $roles     = [];
         foreach ($dbRoles as $role) {
             $roleName = strtolower(trim((string) $role['name']));
-            $roles[]  = [
+            if ($roleName === 'admin') {
+                $perms = $allLabels;
+            } else {
+                $decoded = ! empty($role['permissions']) ? json_decode((string) $role['permissions'], true) : null;
+                $perms   = is_array($decoded) ? $decoded : (RoleModel::DEFAULT_PERMISSIONS[$roleName] ?? ['dashboard']);
+            }
+
+            $roles[] = [
                 'id'           => $role['id'],
                 'name'         => $roleName,
                 'display_name' => $role['display_name'] ?? ucfirst($roleName),
                 'description'  => $role['description'] ?? '',
-                'permissions'  => $roleModel->getPermissionsForRole($roleName),
-                'users_count'  => $db->table('users')->where('role', $roleName)->countAllResults(),
+                'permissions'  => $perms,
+                'users_count'  => $countMap[$roleName] ?? 0,
             ];
         }
 
@@ -36,6 +55,11 @@ class RoleController extends BaseController
 
     public function updatePermission($roleName)
     {
+        // Prevent non-admin users with 'users' permission from escalating their own role permissions
+        if (strtolower((string) session()->get('role')) !== 'admin') {
+            return redirect()->to('admin/users/roles')->with('error', 'Hanya Administrator yang dapat mengubah matriks hak akses role.');
+        }
+
         $roleName  = strtolower(trim((string) $roleName));
         $roleModel = new RoleModel();
         $role      = $roleModel->where('name', $roleName)->first();

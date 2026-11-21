@@ -32,8 +32,8 @@
                     <tbody>
                         <?php foreach ($employees as $e): ?>
                         <?php
-                            $active      = (int) $e['is_active'] === 1;
-                            $hasFace     = ! empty($e['face_descriptor']);
+                            $active       = (int) $e['is_active'] === 1;
+                            $hasFace      = ! empty($e['has_face']) || ! empty($e['face_descriptor']);
                             $facePhotoUrl = ! empty($e['face_photo']) ? base_url($e['face_photo']) : '';
                         ?>
                         <tr class="<?= $active ? '' : 'table-light text-muted' ?>">

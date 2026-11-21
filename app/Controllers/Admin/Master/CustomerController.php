@@ -44,8 +44,13 @@ class CustomerController extends BaseController
         }
 
         $model = new CustomerModel();
-        $code  = 'MBR-' . date('ym') . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $code  = 'MBR-' . date('ym') . '-' . strtoupper(bin2hex(random_bytes(4)));
         $name  = trim((string) $this->request->getPost('name'));
+
+        // Only Admin may set non-zero initial points to prevent arbitrary point minting
+        $initialPoints = strtolower((string) session()->get('role')) === 'admin'
+            ? max(0, (int) ($this->request->getPost('points') ?? 0))
+            : 0;
 
         $model->insert([
             'customer_code'      => $code,
@@ -53,13 +58,13 @@ class CustomerController extends BaseController
             'phone'              => trim((string) ($this->request->getPost('phone') ?? '')) ?: null,
             'email'              => trim((string) ($this->request->getPost('email') ?? '')) ?: null,
             'haircut_preference' => trim((string) ($this->request->getPost('haircut_preference') ?? '')) ?: null,
-            'points'             => max(0, (int) ($this->request->getPost('points') ?? 0)),
+            'points'             => $initialPoints,
             'total_visits'       => 0,
             'total_spent'        => 0.00,
             'is_active'          => 1,
         ]);
 
-        $this->recordLog('Menambahkan member pelanggan baru: ' . $name . ' (' . $code . ')');
+        $this->recordLog('Menambahkan member pelanggan baru: ' . $name . ' (' . $code . ', poin awal: ' . $initialPoints . ')');
 
         return redirect()->to('/admin/customers')->with('success', 'Member ' . $name . ' (' . $code . ') berhasil ditambahkan!');
     }
@@ -97,23 +102,50 @@ class CustomerController extends BaseController
 
     public function redeem($id)
     {
-        $id       = (int) $id;
-        $points   = (int) $this->request->getPost('points_to_redeem');
-        $reward   = trim((string) ($this->request->getPost('reward_note') ?: 'Tukar Poin Loyalitas'));
-        $model    = new CustomerModel();
-        $customer = $model->find($id);
+        $id     = (int) $id;
+        $points = (int) $this->request->getPost('points_to_redeem');
+        $reward = mb_substr(trim((string) ($this->request->getPost('reward_note') ?: 'Tukar Poin Loyalitas')), 0, 150);
 
-        if (! $customer) {
-            return redirect()->to('/admin/customers')->with('error', 'Pelanggan tidak ditemukan.');
-        }
-        if ($points <= 0 || $points > (int) $customer['points']) {
-            return redirect()->to('/admin/customers')->with('error', 'Jumlah poin tidak valid atau melebihi saldo poin pelanggan (' . (int) $customer['points'] . ').');
+        if ($points <= 0) {
+            return redirect()->to('/admin/customers')->with('error', 'Jumlah poin yang ditukar harus lebih dari 0.');
         }
 
-        $model->update($id, ['points' => (int) $customer['points'] - $points]);
-        $this->recordLog('Tukar ' . $points . ' poin member ' . $customer['name'] . ' (' . $reward . ')');
+        // Atomic locked point deduction to prevent concurrent double-spend & inactive member redemption
+        $db = \Config\Database::connect();
+        $db->transBegin();
+        try {
+            $customer = $db->query('SELECT id, name, points, is_active FROM customers WHERE id = ? FOR UPDATE', [$id])->getRowArray();
+            if (! $customer) {
+                $db->transRollback();
+                return redirect()->to('/admin/customers')->with('error', 'Pelanggan tidak ditemukan.');
+            }
+            if ((int) $customer['is_active'] !== 1) {
+                $db->transRollback();
+                return redirect()->to('/admin/customers')->with('error', 'Member nonaktif tidak dapat menukarkan poin.');
+            }
+            if ($points > (int) $customer['points']) {
+                $db->transRollback();
+                return redirect()->to('/admin/customers')->with('error', 'Jumlah poin tidak valid atau melebihi saldo poin pelanggan (' . (int) $customer['points'] . ').');
+            }
 
-        return redirect()->to('/admin/customers')->with('success', $points . ' poin milik ' . $customer['name'] . ' berhasil ditukarkan (' . $reward . ')!');
+            $db->query(
+                'UPDATE customers SET points = points - ?, updated_at = ? WHERE id = ? AND points >= ?',
+                [$points, date('Y-m-d H:i:s'), $id, $points]
+            );
+            if ($db->affectedRows() !== 1 || $db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->to('/admin/customers')->with('error', 'Gagal menukarkan poin. Silakan coba lagi.');
+            }
+
+            $db->transCommit();
+            $this->recordLog('Tukar ' . $points . ' poin member ' . $customer['name'] . ' (' . $reward . ')');
+
+            return redirect()->to('/admin/customers')->with('success', $points . ' poin milik ' . $customer['name'] . ' berhasil ditukarkan (' . $reward . ')!');
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Customer redeem error: ' . $e->getMessage());
+            return redirect()->to('/admin/customers')->with('error', 'Terjadi kesalahan saat menukarkan poin.');
+        }
     }
 
     public function delete($id)

@@ -49,10 +49,12 @@ $usersOpen     = $isActive('admin/users') || $isActive('admin/settings');
 $layoutActiveShift   = null;
 $layoutShiftCash     = 0.0;
 $layoutShiftExpected = 0.0;
-if ($session->get('logged_in') && $session->get('id')) {
+// Skip shift query during Superadmin impersonation or for roles without POS/shift access
+if ($session->get('logged_in') && $session->get('id') && ! $isImpersonating && $can('pos', 'shifts')) {
     try {
         $layoutDb          = \Config\Database::connect();
         $layoutActiveShift = $layoutDb->table('cashier_shifts')
+            ->select('id, shift_code, opened_at, opening_cash')
             ->where('user_id', (int) $session->get('id'))
             ->where('status', 'open')
             ->get()
@@ -70,6 +72,7 @@ if ($session->get('logged_in') && $session->get('id')) {
             $layoutShiftExpected = (float) $layoutActiveShift['opening_cash'] + $layoutShiftCash;
         }
     } catch (\Throwable $e) {
+        log_message('warning', 'Layout shift summary error: ' . $e->getMessage());
         $layoutActiveShift = null;
     }
 }
@@ -514,10 +517,10 @@ if ($session->get('logged_in') && $session->get('id')) {
                     <?php if ($can('employees', 'attendance_self')): ?>
                     <li><a href="<?= base_url('admin/employees/attendance') ?>" class="sidebar-sublink <?= $isActive('admin/employees/attendance') ? 'active' : '' ?>"><i class="bi bi-person-bounding-box"></i><span>Absensi Scan Wajah</span></a></li>
                     <?php endif; ?>
-                    <?php if ($can('overtime', 'employees', 'attendance_self')): ?>
+                    <?php if ($can('overtime', 'attendance_self')): ?>
                     <li><a href="<?= base_url('admin/employees/overtime') ?>" class="sidebar-sublink <?= $isActive('admin/employees/overtime') ? 'active' : '' ?>"><i class="bi bi-clock-fill"></i><span>Lembur (Overtime)</span></a></li>
                     <?php endif; ?>
-                    <?php if ($can('payroll', 'employees', 'attendance_self')): ?>
+                    <?php if ($can('payroll', 'attendance_self')): ?>
                     <li><a href="<?= base_url('admin/employees/payroll') ?>" class="sidebar-sublink <?= $isActive('admin/employees/payroll') ? 'active' : '' ?>"><i class="bi bi-cash-coin"></i><span>Penggajian & Slip Gaji</span></a></li>
                     <?php endif; ?>
                     <?php if ($can('employees')): ?>
@@ -600,7 +603,7 @@ if ($session->get('logged_in') && $session->get('id')) {
             </a>
             <div class="collapse <?= $reportsOpen ? 'show' : '' ?>" id="submenuLaporan">
                 <ul class="sidebar-submenu">
-                    <?php if ($can('shifts', 'pos', 'reports_transactions', 'reports_finance')): ?>
+                    <?php if ($can('shifts', 'pos')): ?>
                     <li><a href="<?= base_url('admin/shifts') ?>" class="sidebar-sublink <?= $isActive('admin/shifts') ? 'active' : '' ?>"><i class="bi bi-safe2"></i><span>Riwayat Shift Kasir</span></a></li>
                     <?php endif; ?>
                     <?php if ($can('reports_transactions', 'reports_finance')): ?>
@@ -740,9 +743,9 @@ if ($session->get('logged_in') && $session->get('id')) {
     </header>
 
     <main class="content-body">
-        <!-- Unified Global Flash Feedback -->
+        <!-- Unified Global Flash Feedback (auto-dismiss in 4s) -->
         <?php if ($session->getFlashdata('success_profile') || $session->getFlashdata('success_password')): ?>
-            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3 no-print" role="alert">
+            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3 no-print js-auto-dismiss" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i>
                 <?= esc($session->getFlashdata('success_profile') ?: $session->getFlashdata('success_password')) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
@@ -750,7 +753,7 @@ if ($session->get('logged_in') && $session->get('id')) {
         <?php endif; ?>
 
         <?php if ($session->getFlashdata('success')): ?>
-            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3 no-print" role="alert">
+            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3 no-print js-auto-dismiss" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i>
                 <?= esc($session->getFlashdata('success')) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
@@ -758,7 +761,7 @@ if ($session->get('logged_in') && $session->get('id')) {
         <?php endif; ?>
 
         <?php if ($session->getFlashdata('error')): ?>
-            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3 no-print" role="alert">
+            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3 no-print js-auto-dismiss" role="alert">
                 <i class="bi bi-exclamation-triangle-fill me-2"></i>
                 <?= esc($session->getFlashdata('error')) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
@@ -957,6 +960,20 @@ if ($session->get('logged_in') && $session->get('id')) {
         if (btnLogoutOnly && formLogoutOnly) {
             btnLogoutOnly.addEventListener('click', () => formLogoutOnly.submit());
         }
+
+        // Auto-dismiss all flash / dismissible alert notifications after 4 seconds
+        document.querySelectorAll('.js-auto-dismiss, .alert.alert-dismissible').forEach(alertEl => {
+            setTimeout(() => {
+                if (!document.body.contains(alertEl)) return;
+                if (typeof bootstrap !== 'undefined' && bootstrap.Alert) {
+                    bootstrap.Alert.getOrCreateInstance(alertEl).close();
+                } else {
+                    alertEl.style.transition = 'opacity 0.35s ease';
+                    alertEl.style.opacity = '0';
+                    setTimeout(() => alertEl.remove(), 350);
+                }
+            }, 4000);
+        });
     })();
 </script>
 <?= $this->renderSection('scripts') ?>

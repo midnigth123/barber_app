@@ -10,9 +10,21 @@ class OvertimeController extends BaseController
 {
     private function isHrAdmin(): bool
     {
-        $role  = strtolower((string) session()->get('role'));
-        $perms = session()->get('permissions');
-        return $role === 'admin' || (is_array($perms) && (in_array('overtime', $perms, true) || in_array('employees', $perms, true)));
+        // Strictly check 'overtime' permission (admin always passes via hasPermission)
+        return $this->hasPermission('overtime');
+    }
+
+    private function isPayrollLocked(int $employeeId, string $overtimeDate): bool
+    {
+        $month = substr($overtimeDate, 0, 7);
+        $db    = \Config\Database::connect();
+        return (bool) $db->table('employee_payrolls')
+            ->select('id')
+            ->where('employee_id', $employeeId)
+            ->where('period_month', $month)
+            ->where('status', 'paid')
+            ->get()
+            ->getRowArray();
     }
 
     public function index()
@@ -63,12 +75,17 @@ class OvertimeController extends BaseController
         $employeeId = (int) $this->request->getPost('employee_id');
         $employee   = $empModel->find($employeeId);
 
-        if (! $employee) {
-            return redirect()->to('/admin/employees/overtime')->with('error', 'Data pegawai tidak ditemukan.');
+        if (! $employee || (int) ($employee['is_active'] ?? 0) !== 1) {
+            return redirect()->to('/admin/employees/overtime')->with('error', 'Data pegawai aktif tidak ditemukan.');
         }
 
         if (! $isHrAdmin && (int) ($employee['user_id'] ?? 0) !== $currentUid) {
             return redirect()->to('/admin/employees/overtime')->with('error', 'Anda hanya dapat mengajukan lembur untuk diri sendiri.');
+        }
+
+        $otDate = (string) $this->request->getPost('overtime_date');
+        if ($this->isPayrollLocked($employeeId, $otDate)) {
+            return redirect()->to('/admin/employees/overtime')->with('error', 'Slip gaji periode ' . substr($otDate, 0, 7) . ' untuk pegawai ini sudah dibayar sehingga lembur tidak dapat ditambahkan.');
         }
 
         $hours = round((float) $this->request->getPost('hours'), 2);
@@ -77,7 +94,7 @@ class OvertimeController extends BaseController
 
         $otModel->insert([
             'employee_id'   => $employeeId,
-            'overtime_date' => (string) $this->request->getPost('overtime_date'),
+            'overtime_date' => $otDate,
             'hours'         => $hours,
             'rate_per_hour' => $rate,
             'total_pay'     => $pay,
@@ -106,6 +123,14 @@ class OvertimeController extends BaseController
             return redirect()->to('/admin/employees/overtime')->with('error', 'Data lembur atau status tidak valid.');
         }
 
+        if (($existing['status'] ?? '') !== 'pending') {
+            return redirect()->to('/admin/employees/overtime')->with('error', 'Hanya pengajuan lembur berstatus PENDING yang dapat diproses.');
+        }
+
+        if ($this->isPayrollLocked((int) $existing['employee_id'], (string) $existing['overtime_date'])) {
+            return redirect()->to('/admin/employees/overtime')->with('error', 'Periode penggajian untuk lembur ini sudah dibayar dan dikunci.');
+        }
+
         $otModel->update($id, [
             'status'      => $status,
             'approved_by' => session()->get('id'),
@@ -122,12 +147,19 @@ class OvertimeController extends BaseController
             return redirect()->to('/admin/employees/overtime')->with('error', 'Akses ditolak.');
         }
 
-        $id      = (int) $id;
-        $otModel = new EmployeeOvertimeModel();
-        if ($otModel->find($id)) {
-            $otModel->delete($id);
-            $this->recordLog('Menghapus data lembur #' . $id);
+        $id       = (int) $id;
+        $otModel  = new EmployeeOvertimeModel();
+        $existing = $otModel->find($id);
+        if (! $existing) {
+            return redirect()->to('/admin/employees/overtime')->with('error', 'Data lembur tidak ditemukan.');
         }
+
+        if ($this->isPayrollLocked((int) $existing['employee_id'], (string) $existing['overtime_date'])) {
+            return redirect()->to('/admin/employees/overtime')->with('error', 'Data lembur tidak dapat dihapus karena slip gaji periode terkait sudah dibayar.');
+        }
+
+        $otModel->delete($id);
+        $this->recordLog('Menghapus data lembur #' . $id);
 
         return redirect()->to('/admin/employees/overtime')->with('success', 'Data lembur berhasil dihapus.');
     }
