@@ -158,30 +158,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
 
     $routes->get('reports/balance-sheet', 'Reports\BalanceSheet::index');
 
-<<<<<<< HEAD
     // Manajemen Pengguna, Role & Audit Log
-=======
-    //Master Pegawai
-    $routes->get('employees', 'Employee\MasterController::index');
-    $routes->post('employees/store', 'Employee\MasterController::store');
-    $routes->post('employees/update/(:num)', 'Employee\MasterController::update/$1');
-    $routes->get('employees/delete/(:num)', 'Employee\MasterController::delete/$1');
-    
-    // 2. Absensi Pegawai
-    $routes->get('employee/attendance', 'Employee\AttendanceController::index');
-    
-    // 3. Gaji Pegawai
-    $routes->get('employee/salary', 'Employee\SalaryController::index');
-    
-    // 4. Lembur & Insentif
-    $routes->get('employee/overtime', 'Employee\OvertimeController::index');
-    
-    // 5. Laporan Keterlambatan & Gaji Pegawai
-    $routes->get('employee/reports/lateness', 'Employee\ReportController::lateness');
-    $routes->get('employee/reports/salary', 'Employee\ReportController::salaryReport');
-
-    // Manajemen Pengguna & Logs
->>>>>>> 446ab6162070efaa5b945140b50e3d963df513ce
     $routes->get('users', 'User\UserController::index');
     $routes->post('users/store', 'User\UserController::store');
     $routes->post('users/update/(:num)', 'User\UserController::update/$1');
@@ -196,7 +173,6 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
     // Pengaturan Toko & Struk
     $routes->get('settings/shop', 'User\SettingsController::shop');
     $routes->post('settings/shop/update', 'User\SettingsController::updateShop');
-<<<<<<< HEAD
 
     // SaaS Multi-Tenant & Multi-Database Control Plane (Superadmin Only)
     $routes->get('tenants', 'Saas\TenantController::index');
@@ -208,6 +184,3 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
     $routes->post('tenants/migrate/(:num)', 'Saas\TenantController::migrateOne/$1');
     $routes->post('tenants/migrate-all', 'Saas\TenantController::migrateAll');
 });
-=======
-});
->>>>>>> 446ab6162070efaa5b945140b50e3d963df513ce
