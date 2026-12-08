@@ -249,13 +249,22 @@ class PosController extends BaseController
                     }
 
                     if ($totalBatchStock === 0 && (int) $product['stock'] >= $qty) {
-                        $now = date('Y-m-d H:i:s');
+                        $now      = date('Y-m-d H:i:s');
+                        $lastCost = $db->table('product_purchases')
+                            ->select('purchase_price')
+                            ->where('product_id', $itemId)
+                            ->where('purchase_price >', 0)
+                            ->orderBy('id', 'DESC')
+                            ->get(1)
+                            ->getRowArray();
+                        $legacyUnitCost = (float) ($lastCost['purchase_price'] ?? 0.00);
+
                         $db->table('product_batches')->insert([
                             'product_id'    => $itemId,
                             'batch_number'  => 'LEG-' . $itemId . '-' . date('Ymd'),
                             'qty_initial'   => (int) $product['stock'],
                             'qty_remaining' => (int) $product['stock'],
-                            'unit_cost'     => 0.00,
+                            'unit_cost'     => $legacyUnitCost,
                             'expired_date'  => null,
                             'created_at'    => $now,
                             'updated_at'    => $now,

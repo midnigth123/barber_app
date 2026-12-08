@@ -26,7 +26,9 @@ class AddPerformanceAndIntegrityIndexes extends Migration
     public function up()
     {
         // High-frequency POS, Shift & Layout queries
-        $this->addIndexIfNotExists('transactions', 'idx_transactions_shift_status', '`shift_id`, `status`, `is_active`');
+        if ($this->db->fieldExists('is_active', 'transactions')) {
+            $this->addIndexIfNotExists('transactions', 'idx_transactions_shift_status', '`shift_id`, `status`, `is_active`');
+        }
         $this->addIndexIfNotExists('transactions', 'idx_transactions_customer_id', '`customer_id`');
         $this->addIndexIfNotExists('transactions', 'idx_transactions_voucher_id', '`voucher_id`');
         $this->addIndexIfNotExists('transactions', 'idx_transactions_queue_id', '`queue_id`');
@@ -36,7 +38,9 @@ class AddPerformanceAndIntegrityIndexes extends Migration
         if ($this->db->tableExists('users')) {
             $dupUser = $this->db->query('SELECT username FROM users GROUP BY username HAVING COUNT(*) > 1 LIMIT 1')->getRow();
             $this->addIndexIfNotExists('users', 'idx_users_username', '`username`', $dupUser === null);
-            $this->addIndexIfNotExists('users', 'idx_users_role_active', '`role`, `is_active`');
+            if ($this->db->fieldExists('is_active', 'users')) {
+                $this->addIndexIfNotExists('users', 'idx_users_role_active', '`role`, `is_active`');
+            }
         }
         if ($this->db->tableExists('roles')) {
             $dupRole = $this->db->query('SELECT name FROM roles GROUP BY name HAVING COUNT(*) > 1 LIMIT 1')->getRow();
@@ -44,7 +48,9 @@ class AddPerformanceAndIntegrityIndexes extends Migration
         }
 
         // HR & Payroll hot-path queries
-        $this->addIndexIfNotExists('employees', 'idx_employees_active', '`is_active`');
+        if ($this->db->fieldExists('is_active', 'employees')) {
+            $this->addIndexIfNotExists('employees', 'idx_employees_active', '`is_active`');
+        }
         $this->addIndexIfNotExists('employee_payrolls', 'idx_payrolls_period_month', '`period_month`');
         $this->addIndexIfNotExists('employee_payrolls', 'idx_payrolls_status_paid', '`status`, `paid_at`');
         $this->addIndexIfNotExists('employee_overtimes', 'idx_overtimes_emp_status_date', '`employee_id`, `status`, `overtime_date`');

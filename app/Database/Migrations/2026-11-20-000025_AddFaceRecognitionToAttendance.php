@@ -14,7 +14,6 @@ class AddFaceRecognitionToAttendance extends Migration
                 $empFields['face_descriptor'] = [
                     'type' => 'LONGTEXT',
                     'null' => true,
-                    'after' => 'is_active',
                 ];
             }
             if (! $this->db->fieldExists('face_photo', 'employees')) {
@@ -22,14 +21,12 @@ class AddFaceRecognitionToAttendance extends Migration
                     'type'       => 'VARCHAR',
                     'constraint' => 255,
                     'null'       => true,
-                    'after'      => 'is_active',
                 ];
             }
             if (! $this->db->fieldExists('face_enrolled_at', 'employees')) {
                 $empFields['face_enrolled_at'] = [
-                    'type'  => 'DATETIME',
-                    'null'  => true,
-                    'after' => 'is_active',
+                    'type' => 'DATETIME',
+                    'null' => true,
                 ];
             }
             if ($empFields !== []) {

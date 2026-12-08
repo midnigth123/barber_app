@@ -19,12 +19,25 @@ class QueueController extends BaseController
         $filterStatus = trim((string) ($this->request->getGet('status') ?? ''));
         $filterType   = trim((string) ($this->request->getGet('type') ?? ''));
 
+        $dayStart = $filterDate . ' 00:00:00';
+        $dayEnd   = $filterDate . ' 23:59:59';
+
         $builder = $db->table('service_queues sq')
             ->select('sq.*, s.service_name, s.price as service_price, u.name as barber_name, t.invoice_code')
             ->join('services s', 's.id = sq.service_id', 'left')
             ->join('users u', 'u.id = sq.barber_id', 'left')
             ->join('transactions t', 't.id = sq.transaction_id', 'left')
-            ->where("DATE(COALESCE(sq.scheduled_at, sq.created_at)) =", $filterDate);
+            ->groupStart()
+                ->groupStart()
+                    ->where('sq.scheduled_at >=', $dayStart)
+                    ->where('sq.scheduled_at <=', $dayEnd)
+                ->groupEnd()
+                ->orGroupStart()
+                    ->where('sq.scheduled_at IS NULL', null, false)
+                    ->where('sq.created_at >=', $dayStart)
+                    ->where('sq.created_at <=', $dayEnd)
+                ->groupEnd()
+            ->groupEnd();
 
         // If logged in as barber, highlight/optionally filter own queue if requested
         $onlyMine = $this->request->getGet('mine') === '1';
@@ -48,7 +61,17 @@ class QueueController extends BaseController
         // Status counts for selected date
         $countRows = $db->table('service_queues')
             ->select('status, COUNT(id) as total')
-            ->where("DATE(COALESCE(scheduled_at, created_at)) =", $filterDate)
+            ->groupStart()
+                ->groupStart()
+                    ->where('scheduled_at >=', $dayStart)
+                    ->where('scheduled_at <=', $dayEnd)
+                ->groupEnd()
+                ->orGroupStart()
+                    ->where('scheduled_at IS NULL', null, false)
+                    ->where('created_at >=', $dayStart)
+                    ->where('created_at <=', $dayEnd)
+                ->groupEnd()
+            ->groupEnd()
             ->groupBy('status')
             ->get()
             ->getResultArray();

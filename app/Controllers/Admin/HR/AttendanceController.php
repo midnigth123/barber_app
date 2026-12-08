@@ -51,7 +51,9 @@ class AttendanceController extends BaseController
             return null;
         }
 
-        $uploadDir = FCPATH . 'uploads/attendance';
+        $rawSlug    = (string) (session()->get('tenant_slug') ?? 'default');
+        $tenantSlug = preg_replace('/[^a-z0-9\-_]/', '', strtolower($rawSlug)) ?: 'default';
+        $uploadDir  = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . $tenantSlug . DIRECTORY_SEPARATOR . 'attendance';
         if (! is_dir($uploadDir)) {
             mkdir($uploadDir, 0755, true);
         }
@@ -64,7 +66,7 @@ class AttendanceController extends BaseController
             return null;
         }
 
-        return 'uploads/attendance/' . $fileName;
+        return 'private/attendance/' . $fileName;
     }
 
     public function index()
@@ -327,7 +329,7 @@ class AttendanceController extends BaseController
                     'att_status'    => $attStatus,
                     'late_minutes'  => $lateMinutes,
                     'match_score'   => $matchScore,
-                    'photo_url'     => base_url($savedPhoto),
+                    'photo_url'     => media_url($savedPhoto),
                     'message'       => $msg,
                     'csrf_hash'     => csrf_hash(),
                 ]);
@@ -396,14 +398,16 @@ class AttendanceController extends BaseController
                 'att_status'    => $existing['status'],
                 'late_minutes'  => (int) $existing['late_minutes'],
                 'match_score'   => $matchScore,
-                'photo_url'     => base_url($savedPhoto),
+                'photo_url'     => media_url($savedPhoto),
                 'message'       => 'Absen PULANG ' . $bestEmployee['name'] . ' berhasil tercatat pukul ' . substr($nowTime, 0, 5) . ' WIB!',
                 'csrf_hash'     => csrf_hash(),
             ]);
         } catch (\Throwable $e) {
             $db->transRollback();
             if ($savedPhoto !== null) {
-                $abs = FCPATH . ltrim($savedPhoto, '/');
+                $rawSlug    = (string) (session()->get('tenant_slug') ?? 'default');
+                $tenantSlug = preg_replace('/[^a-z0-9\-_]/', '', strtolower($rawSlug)) ?: 'default';
+                $abs        = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . $tenantSlug . DIRECTORY_SEPARATOR . 'attendance' . DIRECTORY_SEPARATOR . basename($savedPhoto);
                 if (is_file($abs)) {
                     @unlink($abs);
                 }

@@ -13,3 +13,30 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+if (! function_exists('media_url')) {
+    /**
+     * Resolve protected tenant-scoped URL for employee biometric & attendance photos.
+     */
+    function media_url(?string $storedPath): string
+    {
+        $storedPath = trim((string) ($storedPath ?? ''));
+        if ($storedPath === '') {
+            return '';
+        }
+
+        $normalized = str_replace('\\', '/', ltrim($storedPath, '/'));
+        foreach (['private/faces/', 'uploads/faces/'] as $prefix) {
+            if (str_starts_with($normalized, $prefix)) {
+                return base_url('admin/media/faces/' . basename($normalized));
+            }
+        }
+        foreach (['private/attendance/', 'uploads/attendance/'] as $prefix) {
+            if (str_starts_with($normalized, $prefix)) {
+                return base_url('admin/media/attendance/' . basename($normalized));
+            }
+        }
+
+        return base_url($normalized);
+    }
+}

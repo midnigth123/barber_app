@@ -58,6 +58,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
     $routes->post('employees/attendance/face-scan', 'HR\AttendanceController::faceScan');
     $routes->get('employees/reports/attendance', 'HR\AttendanceController::report');
     $routes->get('employees/reports/attendance/export', 'HR\AttendanceController::exportCsv');
+    $routes->get('media/(:segment)/(:segment)', 'HR\MediaController::show/$1/$2');
 
     $routes->get('employees/overtime', 'HR\OvertimeController::index');
     $routes->post('employees/overtime/store', 'HR\OvertimeController::store');

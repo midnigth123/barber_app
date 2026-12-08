@@ -237,8 +237,8 @@ $fmtDuration = static function (int $minutes): string {
                             </td>
                             <td class="text-center pe-4 small">
                                 <?php if (! empty($log['check_in_photo'])): ?>
-                                    <a href="<?= esc(base_url($log['check_in_photo'])) ?>" target="_blank" class="d-inline-flex align-items-center gap-1 text-decoration-none">
-                                        <img src="<?= esc(base_url($log['check_in_photo'])) ?>" alt="Bukti" class="rounded-2 border" style="width: 32px; height: 32px; object-fit: cover;">
+                                    <a href="<?= esc(media_url($log['check_in_photo'])) ?>" target="_blank" class="d-inline-flex align-items-center gap-1 text-decoration-none">
+                                        <img src="<?= esc(media_url($log['check_in_photo'])) ?>" alt="Bukti" class="rounded-2 border" style="width: 32px; height: 32px; object-fit: cover;">
                                         <?php if ($log['face_match_score'] !== null): ?>
                                             <span class="badge bg-dark text-warning"><?= number_format((float) $log['face_match_score'], 0) ?>%</span>
                                         <?php endif; ?>

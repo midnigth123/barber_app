@@ -1,3 +1,35 @@
+# Environment & Secrets
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+
+# Runtime, Logs & Cache
 writable/
 /writable/*
+!writable/.htaccess
+!writable/index.html
+*.log
+.phpunit.result.cache
+
+# User Uploads & Biometric Photos (keep .htaccess)
+public/uploads/*
+!public/uploads/.htaccess
+!public/uploads/.gitkeep
+
+# Database Backups & Archives
+*.sql
+*.sql.gz
+*.bak
+*.zip
+
+# Dependencies & IDE / OS Artifacts
+vendor/
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

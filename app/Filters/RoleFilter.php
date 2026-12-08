@@ -157,6 +157,10 @@ class RoleFilter implements FilterInterface
                 }
                 break;
 
+            case 'media':
+                $allowed = $has('employees', 'attendance_self');
+                break;
+
             case 'services':
                 $allowed = $has('services');
                 break;

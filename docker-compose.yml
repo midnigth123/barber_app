@@ -22,10 +22,10 @@ services:
     container_name: barber_db_container
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: db_barber
-      MYSQL_USER: barber_user
-      MYSQL_PASSWORD: BarberApp!!
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-db_barber}
+      MYSQL_USER: ${MYSQL_USER:-barber_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-BarberApp!!}
     ports:
       - "3307:3306"
     volumes:
@@ -35,11 +35,13 @@ services:
     image: phpmyadmin/phpmyadmin
     container_name: barber_phpmyadmin
     restart: always
+    profiles:
+      - dev
     ports:
       - "8081:80"
     environment:
       PMA_HOST: db
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
 
 volumes:
   db_data:

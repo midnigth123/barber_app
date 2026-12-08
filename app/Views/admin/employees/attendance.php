@@ -250,8 +250,8 @@
                             <td class="small">
                                 <div class="d-flex align-items-center gap-2">
                                     <?php if (! empty($a['check_in_photo'])): ?>
-                                        <img src="<?= esc(base_url($a['check_in_photo'])) ?>" alt="Bukti Masuk" class="att-thumb js-preview-photo"
-                                             data-src="<?= esc(base_url($a['check_in_photo'])) ?>"
+                                        <img src="<?= esc(media_url($a['check_in_photo'])) ?>" alt="Bukti Masuk" class="att-thumb js-preview-photo"
+                                             data-src="<?= esc(media_url($a['check_in_photo'])) ?>"
                                              data-caption="<?= esc($a['employee_name']) ?> — Scan Masuk <?= esc(substr((string) $a['check_in'], 0, 5)) ?> WIB">
                                     <?php endif; ?>
                                     <span class="fw-bold"><?= $a['check_in'] ? esc(substr((string) $a['check_in'], 0, 5)) . ' WIB' : '-' ?></span>
@@ -260,8 +260,8 @@
                             <td class="small">
                                 <div class="d-flex align-items-center gap-2">
                                     <?php if (! empty($a['check_out_photo'])): ?>
-                                        <img src="<?= esc(base_url($a['check_out_photo'])) ?>" alt="Bukti Pulang" class="att-thumb js-preview-photo"
-                                             data-src="<?= esc(base_url($a['check_out_photo'])) ?>"
+                                        <img src="<?= esc(media_url($a['check_out_photo'])) ?>" alt="Bukti Pulang" class="att-thumb js-preview-photo"
+                                             data-src="<?= esc(media_url($a['check_out_photo'])) ?>"
                                              data-caption="<?= esc($a['employee_name']) ?> — Scan Pulang <?= esc(substr((string) $a['check_out'], 0, 5)) ?> WIB">
                                     <?php endif; ?>
                                     <span><?= $a['check_out'] ? esc(substr((string) $a['check_out'], 0, 5)) . ' WIB' : '<span class="text-muted">Belum pulang</span>' ?></span>
@@ -551,7 +551,21 @@
                 },
                 body: body.toString(),
             });
-            const data = await res.json();
+            const rawText = await res.text();
+            let data = null;
+            try {
+                data = JSON.parse(rawText);
+            } catch (_) {
+                data = null;
+            }
+            if (!data) {
+                const msg = res.status === 403
+                    ? 'Sesi atau token keamanan (CSRF) kedaluwarsa. Silakan muat ulang halaman.'
+                    : `Respon server tidak valid (HTTP ${res.status}).`;
+                setCamStatus('<i class="bi bi-x-circle me-1"></i> Verifikasi gagal', 'bg-danger text-white');
+                showResult(false, { message: msg });
+                return;
+            }
             if (data.csrf_hash) syncCsrf(data.csrf_hash);
 
             if (!res.ok || data.status !== 'ok') {

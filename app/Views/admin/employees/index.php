@@ -34,7 +34,7 @@
                         <?php
                             $active       = (int) $e['is_active'] === 1;
                             $hasFace      = ! empty($e['has_face']) || ! empty($e['face_descriptor']);
-                            $facePhotoUrl = ! empty($e['face_photo']) ? base_url($e['face_photo']) : '';
+                            $facePhotoUrl = ! empty($e['face_photo']) ? media_url($e['face_photo']) : '';
                         ?>
                         <tr class="<?= $active ? '' : 'table-light text-muted' ?>">
                             <td class="ps-4">
@@ -563,7 +563,18 @@
                     },
                     body: body.toString(),
                 });
-                const data = await res.json();
+                const rawText = await res.text();
+                let data = null;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (_) {
+                    data = null;
+                }
+                if (!data) {
+                    throw new Error(res.status === 403
+                        ? 'Sesi atau token keamanan (CSRF) kedaluwarsa. Silakan muat ulang halaman.'
+                        : `Respon server tidak valid (HTTP ${res.status}).`);
+                }
                 if (data.csrf_hash) syncCsrf(data.csrf_hash);
 
                 if (!res.ok || data.status !== 'ok') {

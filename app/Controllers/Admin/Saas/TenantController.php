@@ -312,7 +312,8 @@ class TenantController extends BaseController
             TenantManager::migrateTenant($tenant);
             return redirect()->to('/admin/tenants')->with('success', 'Migrasi database `' . $tenant['db_name'] . '` (' . $tenant['name'] . ') selesai!');
         } catch (\Throwable $e) {
-            return redirect()->to('/admin/tenants')->with('error', 'Gagal migrasi `' . $tenant['db_name'] . '`: ' . $e->getMessage());
+            log_message('error', 'TenantController::migrateOne failed for ' . $tenant['db_name'] . ': ' . $e->getMessage());
+            return redirect()->to('/admin/tenants')->with('error', 'Gagal menjalankan migrasi untuk database `' . $tenant['db_name'] . '`. Periksa log sistem untuk detail.');
         }
     }
 

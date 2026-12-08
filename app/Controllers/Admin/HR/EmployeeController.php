@@ -207,7 +207,9 @@ class EmployeeController extends BaseController
                 ]);
             }
 
-            $uploadDir = FCPATH . 'uploads/faces';
+            $rawSlug    = (string) (session()->get('tenant_slug') ?? 'default');
+            $tenantSlug = preg_replace('/[^a-z0-9\-_]/', '', strtolower($rawSlug)) ?: 'default';
+            $uploadDir  = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . $tenantSlug . DIRECTORY_SEPARATOR . 'faces';
             if (! is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
@@ -224,13 +226,18 @@ class EmployeeController extends BaseController
             }
 
             if (! empty($employee['face_photo'])) {
-                $oldFile = FCPATH . ltrim((string) $employee['face_photo'], '/');
-                if (is_file($oldFile)) {
-                    @unlink($oldFile);
+                $oldBase    = basename((string) $employee['face_photo']);
+                $oldPrivate = $uploadDir . DIRECTORY_SEPARATOR . $oldBase;
+                $oldLegacy  = FCPATH . ltrim((string) $employee['face_photo'], '/');
+                if (is_file($oldPrivate)) {
+                    @unlink($oldPrivate);
+                }
+                if (is_file($oldLegacy)) {
+                    @unlink($oldLegacy);
                 }
             }
 
-            $savedPath = 'uploads/faces/' . $fileName;
+            $savedPath = 'private/faces/' . $fileName;
         }
 
         $now = date('Y-m-d H:i:s');
@@ -245,7 +252,7 @@ class EmployeeController extends BaseController
         return $this->response->setJSON([
             'status'      => 'ok',
             'message'     => 'Data wajah ' . $employee['name'] . ' berhasil didaftarkan! Sekarang dapat digunakan untuk absensi scan wajah.',
-            'photo_url'   => $savedPath ? base_url($savedPath) : null,
+            'photo_url'   => $savedPath ? media_url($savedPath) : null,
             'enrolled_at' => date('d M Y H:i', strtotime($now)),
             'csrf_hash'   => csrf_hash(),
         ]);
@@ -262,9 +269,15 @@ class EmployeeController extends BaseController
         }
 
         if (! empty($employee['face_photo'])) {
-            $oldFile = FCPATH . ltrim((string) $employee['face_photo'], '/');
-            if (is_file($oldFile)) {
-                @unlink($oldFile);
+            $rawSlug    = (string) (session()->get('tenant_slug') ?? 'default');
+            $tenantSlug = preg_replace('/[^a-z0-9\-_]/', '', strtolower($rawSlug)) ?: 'default';
+            $oldPrivate = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . $tenantSlug . DIRECTORY_SEPARATOR . 'faces' . DIRECTORY_SEPARATOR . basename((string) $employee['face_photo']);
+            $oldLegacy  = FCPATH . ltrim((string) $employee['face_photo'], '/');
+            if (is_file($oldPrivate)) {
+                @unlink($oldPrivate);
+            }
+            if (is_file($oldLegacy)) {
+                @unlink($oldLegacy);
             }
         }
 

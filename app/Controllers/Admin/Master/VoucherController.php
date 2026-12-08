@@ -23,7 +23,7 @@ class VoucherController extends BaseController
             'code'           => 'required|alpha_dash|min_length[3]|max_length[40]|is_unique[vouchers.code]',
             'name'           => 'required|min_length[2]|max_length[120]',
             'discount_type'  => 'required|in_list[percent,fixed]',
-            'discount_value' => 'required|decimal|greater_than[0]',
+            'discount_value' => 'required',
         ];
 
         if (! $this->validate($rules)) {
@@ -32,6 +32,9 @@ class VoucherController extends BaseController
 
         $type  = (string) $this->request->getPost('discount_type');
         $value = $this->parseAmountInput($this->request->getPost('discount_value'));
+        if ($value <= 0) {
+            return redirect()->to('/admin/vouchers')->withInput()->with('error', 'Nominal atau persentase diskon harus lebih besar dari 0.');
+        }
         if ($type === 'percent' && $value > 100) {
             return redirect()->to('/admin/vouchers')->with('error', 'Diskon persentase maksimal 100%.');
         }
@@ -81,7 +84,7 @@ class VoucherController extends BaseController
             'code'           => "required|alpha_dash|min_length[3]|max_length[40]|is_unique[vouchers.code,id,{$id}]",
             'name'           => 'required|min_length[2]|max_length[120]',
             'discount_type'  => 'required|in_list[percent,fixed]',
-            'discount_value' => 'required|decimal|greater_than[0]',
+            'discount_value' => 'required',
         ];
 
         if (! $this->validate($rules)) {
@@ -90,6 +93,9 @@ class VoucherController extends BaseController
 
         $type  = (string) $this->request->getPost('discount_type');
         $value = $this->parseAmountInput($this->request->getPost('discount_value'));
+        if ($value <= 0) {
+            return redirect()->to('/admin/vouchers')->with('error', 'Nominal atau persentase diskon harus lebih besar dari 0.');
+        }
         if ($type === 'percent' && $value > 100) {
             return redirect()->to('/admin/vouchers')->with('error', 'Diskon persentase maksimal 100%.');
         }

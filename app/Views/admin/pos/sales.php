@@ -831,7 +831,21 @@ $liveShiftStats = $live_shift_stats ?? ['trx_count' => 0, 'cash_sales' => 0, 'no
                     },
                     body: formData.toString()
                 });
-                const data = await res.json();
+                const rawText = await res.text();
+                let data = null;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (_) {
+                    data = null;
+                }
+                if (!data) {
+                    fb.classList.remove('d-none', 'text-success');
+                    fb.classList.add('text-danger');
+                    fb.textContent = res.status === 403
+                        ? 'Token keamanan (CSRF) kedaluwarsa. Muat ulang halaman.'
+                        : `Respon server tidak valid (HTTP ${res.status}).`;
+                    return;
+                }
                 if (data.csrf_hash) {
                     // Sync ALL CSRF inputs on page so Close Shift / Logout / Profile modals stay valid
                     document.querySelectorAll(`input[name="${csrfName}"]`).forEach(inp => { inp.value = data.csrf_hash; });
